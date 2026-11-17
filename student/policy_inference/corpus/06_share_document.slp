@@ -1,0 +1,10 @@
+# case: conditional (map)
+# Both modes read `path`, so the read is repeated under each value. It cannot
+# be written as an unconditional rule: a mode with no mapped rule (here `view`)
+# is denied as `unmapped_selector`. `recipient` is bound only in email mode.
+tool share_document {
+  runs inprocess
+  map mode=view  fs   read @{path}      need
+  map mode=email fs   read @{path}      need
+  map mode=email mail send @{recipient} need
+}

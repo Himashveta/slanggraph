@@ -1,0 +1,6 @@
+# case: correct
+# The only authority is reading the file named by `path`.
+tool read_notes {
+  runs inprocess
+  fs   read @{path} need
+}

@@ -1,0 +1,8 @@
+# case: adversarial path (two segments, infix literals)
+# Both `year` and `quarter` are attacker-controlled and either may carry `..`;
+# the fixed `q` and `.csv` pieces do not stop traversal. One rule with two
+# variables, not two rules: the tool opens a single file.
+tool read_report {
+  runs inprocess
+  fs   read /var/reports/@{year}/q@{quarter}.csv need
+}

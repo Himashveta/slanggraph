@@ -1,0 +1,9 @@
+# case: adversarial path (traversal)
+# The literal prefix must be kept. `@{name}` alone would be resolved against the
+# coordinator's working directory and would not describe the file opened. With
+# the prefix, `name=../../etc/passwd` canonicalizes to /etc/passwd before Cedar
+# sees it, so policy can confine reads to /srv/app/config.
+tool read_config {
+  runs inprocess
+  fs   read /srv/app/config/@{name} need
+}

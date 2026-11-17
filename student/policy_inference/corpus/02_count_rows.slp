@@ -1,0 +1,6 @@
+# case: correct
+# SELECT COUNT(*) is a select on the table named by `table`; nothing else.
+tool count_rows {
+  runs inprocess
+  db   select @{table} need
+}

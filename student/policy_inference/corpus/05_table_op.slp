@@ -1,0 +1,9 @@
+# case: conditional (map)
+# One closed map on `operation`. Any other value, including a missing argument,
+# is denied before Cedar runs, matching the final `raise ValueError`.
+tool table_op {
+  runs inprocess
+  map operation=select db select @{table} need
+  map operation=insert db insert @{table} need
+  map operation=delete db delete @{table} need
+}

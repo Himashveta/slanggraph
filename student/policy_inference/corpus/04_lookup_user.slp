@@ -1,0 +1,9 @@
+# case: overprivileged
+# Tables are fixed literals; no argument is bound. The audit insert is wrapped
+# in try/except and its failure is swallowed, so it is `want`: removing it must
+# not deny the call.
+tool lookup_user {
+  runs inprocess
+  db   select users     need
+  db   insert audit_log want
+}

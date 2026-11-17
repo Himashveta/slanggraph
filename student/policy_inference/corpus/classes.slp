@@ -1,0 +1,29 @@
+# Shared object-class vocabulary for the corpus. Each per-tool .slp contains
+# only the `tool` block, so the ground truth is exactly what an inference
+# engine must produce. Evaluate by concatenating this file with a tool block.
+#
+# `fs` mirrors cedar_security's built-in core class (read only).
+
+class fs {
+  operations  read
+  object      path
+  normalizer  fs.realpath
+  attrs
+  enforced_by trusted_tool
+}
+
+class db {
+  operations  select insert delete
+  object      table
+  normalizer  sql.table_ref
+  attrs       schema
+  enforced_by trusted_tool
+}
+
+class mail {
+  operations  send
+  object      recipient
+  normalizer  mail.domain
+  attrs       domain
+  enforced_by trusted_tool
+}
