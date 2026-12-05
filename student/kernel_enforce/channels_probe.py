@@ -8,6 +8,7 @@ Run from libs/prebuilt:  uv run python ../../student/kernel_enforce/channels_pro
 import os, sys, ast, ctypes, socket, signal, tempfile, time, inspect, dataclasses, glob
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import landlock as KE
+import crosslayer as XL
 from langgraph.prebuilt.security import landlock as SL
 import langgraph.prebuilt.security as SECPKG
 libc = ctypes.CDLL(None, use_errno=True)
@@ -52,9 +53,8 @@ def probe(config):
             try:
                 restrict(rfd)
                 if config == "B": slanggraph_seccomp()
-                if config == "C":
-                    KE.apply_seccomp(deny_exec=True, deny_inet_sockets=True, deny_ptrace=True,
-                                     deny_channels=("truncate", "metadata", "signal"), deny_unix_sockets=True)
+                if config == "C":     # ABI-aware: seccomp only for channels Landlock can't close on this kernel
+                    KE.apply_seccomp(**XL.seccomp_kwargs(XL.plan_channels(SL.probe_landlock_abi(), ruleset_scoped=False)))
             except Exception as e:
                 os.write(w, f"setup failed: {type(e).__name__} {e}"[:120].encode()); os._exit(0)
             f = {"open other file for write": lambda: open(victim, "a").close(),
@@ -97,3 +97,11 @@ for l in TESTS:
     print(f"{l:34s} {res['A'][0][l][:24]:24s} {res['B'][0][l][:30]:30s} {res['C'][0][l]}")
 for c in "ABC": print(f"after {c}: truncated file size={res[c][1].get('size')}, chmod file mode={res[c][1].get('mode')}")
 print(f"ruleset built with: {res['A'][2]}")
+CH = {"truncate other file": "truncate", "chmod other file 0777": "metadata", "reset other file's timestamps": "metadata",
+      "set xattr on other file": "metadata", "kill another process": "signal", "connect abstract unix socket": "unix_abstract"}
+plan = XL.plan_channels(SL.probe_landlock_abi(), ruleset_scoped=False)
+print("\nABI-aware plan for this kernel (slangGraph ruleset has scope bits = 0):", plan)
+print("\nreceipt for a 'read granted.txt' grant line:")
+for c, name in (("A", "slangGraph Landlock"), ("B", "slangGraph Landlock + seccomp"), ("C", "ABI-aware complement")):
+    open_ch = {CH[l] for l, v in res[c][0].items() if l in CH and v.startswith("ALLOWED")}
+    print(f"  {name:32s} slangGraph would report EXACT   honest: {XL.honest_support(open_ch)}")

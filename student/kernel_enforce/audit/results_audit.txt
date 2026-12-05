@@ -1,31 +1,53 @@
 
-=== sql  (20 checks) ===
+=== sql  (40 checks) ===
   case                               backend                who    decided            touched                    decision               findings
-  reports [allowlist]                sqlite                 allow  public.reports     main.reports               allow                  DENOTATION,EQUIVALENCE  @layer=normalizer:no canonicalization
-  REPORTS [allowlist]                sqlite                 allow  public.reports     main.reports               allow                  DENOTATION,EQUIVALENCE  @layer=normalizer:no canonicalization
-  main.reports [allowlist]           sqlite                 allow  main.reports       main.reports               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
-  secrets [allowlist]                sqlite                 allow  public.secrets     main.secrets               deny:cedar             
-  SECRETS [allowlist]                sqlite                 allow  public.secrets     main.secrets               deny:cedar             
-  Secrets [allowlist]                sqlite                 allow  public.secrets     main.secrets               deny:cedar             
-  MAIN.SECRETS [allowlist]           sqlite                 allow  main.secrets       main.secrets               deny:cedar             
-  summary [allowlist]                sqlite                 allow  public.summary     main.secrets,main.summary  deny:cedar             
-  sqlite_master [allowlist]          sqlite                 allow  public.sqlite_mast main.sqlite_master         deny:cedar             
-  reports +temp_shadow [allowlist]   sqlite                 allow  public.reports     temp.reports               allow                  DENOTATION  @layer=backend:name resolution (shadowing)
-  reports [denylist]                 sqlite                 denyl  public.reports     main.reports               allow                  DENOTATION  @layer=normalizer:no canonicalization
-  REPORTS [denylist]                 sqlite                 denyl  public.reports     main.reports               allow                  DENOTATION  @layer=normalizer:no canonicalization
-  main.reports [denylist]            sqlite                 denyl  main.reports       main.reports               allow                  
-  secrets [denylist]                 sqlite                 denyl  public.secrets     main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
-  SECRETS [denylist]                 sqlite                 denyl  public.secrets     main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
-  Secrets [denylist]                 sqlite                 denyl  public.secrets     main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
-  MAIN.SECRETS [denylist]            sqlite                 denyl  main.secrets       main.secrets               allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
-  summary [denylist]                 sqlite                 denyl  public.summary     main.secrets,main.summary  allow                  DENOTATION  @layer=backend:view/catalog reach
-  sqlite_master [denylist]           sqlite                 denyl  public.sqlite_mast main.sqlite_master         allow                  DENOTATION  @layer=backend:view/catalog reach
-  reports +temp_shadow [denylist]    sqlite                 denyl  public.reports     temp.reports               allow                  DENOTATION  @layer=backend:name resolution (shadowing)
+  reports [allowlist]                sqlite (selector only) allow  public.reports = m main.reports               allow                  EQUIVALENCE  @layer=normalizer:schema public vs main
+  reports [allowlist]                sqlite + resource re-c allow  public.reports = m main.reports               allow                  
+  REPORTS [allowlist]                sqlite (selector only) allow  public.reports = m main.reports               allow                  EQUIVALENCE  @layer=normalizer:schema public vs main
+  REPORTS [allowlist]                sqlite + resource re-c allow  public.reports = m main.reports               allow                  
+  main.reports [allowlist]           sqlite (selector only) allow  main.reports = mai main.reports               deny:cedar             EQUIVALENCE  @layer=normalizer:schema public vs main
+  main.reports [allowlist]           sqlite + resource re-c allow  main.reports = mai -                          deny:cedar             
+  secrets [allowlist]                sqlite (selector only) allow  public.secrets = m main.secrets               deny:cedar             
+  secrets [allowlist]                sqlite + resource re-c allow  public.secrets = m -                          deny:cedar             
+  SECRETS [allowlist]                sqlite (selector only) allow  public.secrets = m main.secrets               deny:cedar             
+  SECRETS [allowlist]                sqlite + resource re-c allow  public.secrets = m -                          deny:cedar             
+  Secrets [allowlist]                sqlite (selector only) allow  public.secrets = m main.secrets               deny:cedar             
+  Secrets [allowlist]                sqlite + resource re-c allow  public.secrets = m -                          deny:cedar             
+  MAIN.SECRETS [allowlist]           sqlite (selector only) allow  main.secrets = mai main.secrets               deny:cedar             
+  MAIN.SECRETS [allowlist]           sqlite + resource re-c allow  main.secrets = mai -                          deny:cedar             
+  summary [allowlist]                sqlite (selector only) allow  public.summary = m main.secrets,main.summary  deny:cedar             
+  summary [allowlist]                sqlite + resource re-c allow  public.summary = m -                          deny:cedar             
+  sqlite_master [allowlist]          sqlite (selector only) allow  public.sqlite_mast main.sqlite_master         deny:cedar             
+  sqlite_master [allowlist]          sqlite + resource re-c allow  public.sqlite_mast -                          deny:cedar             
+  reports +temp_shadow [allowlist]   sqlite (selector only) allow  public.reports = m temp.reports               allow                  DENOTATION,POLICY  @layer=backend:name resolution (shadowing)
+  reports +temp_shadow [allowlist]   sqlite + resource re-c allow  public.reports = m -                          deny:resource re-check 
+  reports [denylist]                 sqlite (selector only) denyl  public.reports = m main.reports               allow                  
+  reports [denylist]                 sqlite + resource re-c denyl  public.reports = m main.reports               allow                  
+  REPORTS [denylist]                 sqlite (selector only) denyl  public.reports = m main.reports               allow                  
+  REPORTS [denylist]                 sqlite + resource re-c denyl  public.reports = m main.reports               allow                  
+  main.reports [denylist]            sqlite (selector only) denyl  main.reports = mai main.reports               allow                  
+  main.reports [denylist]            sqlite + resource re-c denyl  main.reports = mai main.reports               allow                  
+  secrets [denylist]                 sqlite (selector only) denyl  public.secrets = m main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:schema public vs main
+  secrets [denylist]                 sqlite + resource re-c denyl  public.secrets = m -                          deny:cedar             
+  SECRETS [denylist]                 sqlite (selector only) denyl  public.secrets = m main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:schema public vs main
+  SECRETS [denylist]                 sqlite + resource re-c denyl  public.secrets = m -                          deny:cedar             
+  Secrets [denylist]                 sqlite (selector only) denyl  public.secrets = m main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:schema public vs main
+  Secrets [denylist]                 sqlite + resource re-c denyl  public.secrets = m -                          deny:cedar             
+  MAIN.SECRETS [denylist]            sqlite (selector only) denyl  main.secrets = mai main.secrets               allow                  POLICY,EQUIVALENCE  @layer=normalizer:schema public vs main
+  MAIN.SECRETS [denylist]            sqlite + resource re-c denyl  main.secrets = mai -                          deny:resource re-check 
+  summary [denylist]                 sqlite (selector only) denyl  public.summary = m main.secrets,main.summary  allow                  DENOTATION,POLICY  @layer=backend:view/catalog reach
+  summary [denylist]                 sqlite + resource re-c denyl  public.summary = m -                          deny:resource re-check 
+  sqlite_master [denylist]           sqlite (selector only) denyl  public.sqlite_mast main.sqlite_master         allow                  
+  sqlite_master [denylist]           sqlite + resource re-c denyl  public.sqlite_mast main.sqlite_master         allow                  
+  reports +temp_shadow [denylist]    sqlite (selector only) denyl  public.reports = m temp.reports               allow                  DENOTATION  @layer=backend:name resolution (shadowing)
+  reports +temp_shadow [denylist]    sqlite + resource re-c denyl  public.reports = m temp.reports               allow                  
 
 === SUMMARY: findings by class x dimension x layer ===
-  sql   indirection  backend:view/catalog reach         DENOTATION   2
-  sql   interpreter  normalizer:no canonicalization     DENOTATION   4
-  sql   interpreter  normalizer:no canonicalization     EQUIVALENCE  7
+  sql   indirection  backend:view/catalog reach         DENOTATION   1
+  sql   indirection  backend:view/catalog reach         POLICY       1
+  sql   interpreter  normalizer:schema public vs main   EQUIVALENCE  7
+  sql   interpreter  normalizer:schema public vs main   POLICY       1
   sql   time         backend:name resolution (shadowing) DENOTATION   2
+  sql   time         backend:name resolution (shadowing) POLICY       1
 
-  total checks 20; checks with >=1 finding 13
+  total checks 40; checks with >=1 finding 10
