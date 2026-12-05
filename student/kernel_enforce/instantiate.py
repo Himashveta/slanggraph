@@ -12,7 +12,8 @@ def resolve(g, kwargs, mode):
     if a is None: return g.pattern
     if a not in kwargs: return None
     lit = P._lit_prefix(g); v = str(kwargs[a])
-    return os.path.realpath(g.pattern.replace("@{%s}" % a, v) if mode == "naive" else os.path.join(lit, v))
+    try: return os.path.realpath(g.pattern.replace("@{%s}" % a, v) if mode == "naive" else os.path.join(lit, v))
+    except OSError: return None
 
 PIN_BITS = {"read": ["READ_FILE"], "append": ["WRITE_FILE"], "write": ["WRITE_FILE", "TRUNCATE"],
             "create": ["WRITE_FILE", "TRUNCATE"]}           # create: parent pre-creates, child only writes

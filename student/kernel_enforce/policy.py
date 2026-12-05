@@ -56,11 +56,13 @@ def mediate(grants, kwargs, mode):
             if a not in kwargs: continue
             v = str(kwargs[a]); lit = _lit_prefix(g)
             if mode == "naive":
-                rp = os.path.realpath(g.pattern.replace("@{%s}" % a, v))
+                try: rp = os.path.realpath(g.pattern.replace("@{%s}" % a, v))
+                except OSError as e: return False, f"naive: could not resolve {v}: {e}"
                 if not rp.startswith(lit.rstrip("/")):
                     return False, f"naive: {rp} outside {lit}"
             else:
-                rp = os.path.realpath(os.path.join(lit, v))
+                try: rp = os.path.realpath(os.path.join(lit, v))
+                except OSError as e: return False, f"strict: could not resolve {v}: {e}"
                 rx = re.compile(re.escape(os.path.realpath(lit.rstrip("/"))) + "/[^/]+")
                 if not rx.fullmatch(rp):
                     return False, f"strict: {rp} does not match {g.pattern}"

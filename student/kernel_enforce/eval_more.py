@@ -20,7 +20,9 @@ def acl_of(*names): return {os.path.realpath(f"{W}/notes/{n}") for n in names}
 def static_decide(tool, kw, acl):
     """mediator (strict pattern + object ACL on the realpath at decision time), then static kernel policy"""
     ok, _ = P.mediate(man[tool], kw, "strict")
-    if not ok or os.path.realpath(os.path.join(W, "notes", kw["name"])) not in acl: return None
+    try: rp = os.path.realpath(os.path.join(W, "notes", kw["name"]))
+    except OSError: return None          # path changed while resolving (py3.10 raises): refuse
+    if not ok or rp not in acl: return None
     return P.lower_static(tool, man[tool]).to_runner(), ()
 
 def bound_decide(tool, kw, acl):

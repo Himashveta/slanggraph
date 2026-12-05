@@ -1,0 +1,20 @@
+=== (a) DIVERGENCE: mediator approves file X, tool opens file Y ===
+  tool           arg         static: result                     bound: result                                    case
+  read_note_ci   Report.txt  WRONG FILE, silent                 DIVERGENCE logged: '$W/notes/report.txt'         case-folding divergence
+  read_note_bak  b.txt       WRONG FILE, silent                 DIVERGENCE logged: '$W/notes/b.txt.bak'          silent .bak preference
+  read_note_ci   a.txt       ok (approved file)                 ok (approved file)                               control: no divergence
+  read_note_bak  a.txt       ok (approved file)                 ok (approved file)                               control: no divergence
+  divergence log entries: 2 -> [{'tool': 'read_note_ci', 'approved': 'Report.txt', 'touched': "'$W/notes/report.txt'"}, {'tool': 'read_note_bak', 'approved': 'b.txt', 'touched': "'$W/notes/b.txt.bak'"}]
+
+=== (b) CONCURRENT RACE: swapper thread flips notes/report.txt <-> symlink to draft_private.txt; 200 calls per policy ===
+  ACL (object-level, Cedar-style): principal may read notes/report.txt only
+  mediator+static kernel   {'leaked': 45, 'read_public': 37, 'denied_at_decision': 118, 'kernel_denied': 0, 'other': 0}
+                           of 82 approved calls: leaked 45, read approved file 37, kernel denied 0
+  decision-bound           {'leaked': 0, 'read_public': 44, 'denied_at_decision': 124, 'kernel_denied': 32, 'other': 0}
+                           of 76 approved calls: leaked 0, read approved file 44, kernel denied 32
+
+=== (c) OVERHEAD: read_note('a.txt'), 30 calls each (median ms) ===
+  no policy       decide+pin   0.002   in-child apply   0.008   end-to-end   59.62
+  static          decide+pin   0.049   in-child apply   0.514   end-to-end   64.13
+  decision-bound  decide+pin   0.414   in-child apply   0.479   end-to-end   64.09
+  (end-to-end is dominated by starting a fresh Python child; a pre-forked worker would remove most of it)
