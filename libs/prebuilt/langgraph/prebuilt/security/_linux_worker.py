@@ -129,7 +129,7 @@ def main() -> int:
         _apply_limits(request.get("limits"))
         if bool(request.get("asynchronous")):
             event_loop = asyncio.new_event_loop()
-        _apply_seccomp()
+        _apply_seccomp(bool(request.get("allow_truncate")))
         _write(
             protocol_output,
             {
@@ -228,7 +228,13 @@ def _apply_landlock(
     os.close(ruleset_fd)
 
 
-def _apply_seccomp() -> None:
+def _landlock_abi() -> int:
+    libc = ctypes.CDLL(None, use_errno=True)
+    version = libc.syscall(444, None, 0, 1)
+    return version if version > 0 else 0
+
+
+def _apply_seccomp(allow_truncate: bool = False) -> None:
     library = ctypes.CDLL("libseccomp.so.2", use_errno=True)
     library.seccomp_init.argtypes = [ctypes.c_uint32]
     library.seccomp_init.restype = ctypes.c_void_p
@@ -257,7 +263,12 @@ def _apply_seccomp() -> None:
                 continue
             if library.seccomp_rule_add(context, kill, number, 0) != 0:
                 raise OSError(f"seccomp kill rule failed:{name}")
+        landlock_controls_truncate = _landlock_abi() >= 3
         for name in _ALLOWED_SYSCALLS:
+            # Landlock cannot restrict truncation below ABI 3 (and slangGraph refuses truncate
+            # grants there), so an allowed truncate would reach files outside every grant.
+            if name in ("truncate", "ftruncate") and not allow_truncate and not landlock_controls_truncate:
+                continue
             number = library.seccomp_syscall_resolve_name(name.encode())
             if number < 0:
                 continue

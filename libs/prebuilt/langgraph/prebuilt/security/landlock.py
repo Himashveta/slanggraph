@@ -88,6 +88,8 @@ _TRUNCATE = 1 << 14
 _IOCTL_DEV = 1 << 15
 _TCP_BIND = 1 << 0
 _TCP_CONNECT = 1 << 1
+_SCOPE_ABSTRACT_UNIX_SOCKET = 1 << 0
+_SCOPE_SIGNAL = 1 << 1
 _MAKE_ALL = (
     _MAKE_CHAR
     | _MAKE_DIR
@@ -756,7 +758,8 @@ def build_ruleset(
         raise OSError(errno.ENOSYS, "Landlock ABI is unavailable")
     handled_fs = _handled_fs(effective_abi)
     handled_net = _TCP_BIND | _TCP_CONNECT if effective_abi >= 4 else 0
-    attributes = _RulesetAttr(handled_fs, handled_net, 0)
+    scoped = _SCOPE_ABSTRACT_UNIX_SOCKET | _SCOPE_SIGNAL if effective_abi >= 6 else 0
+    attributes = _RulesetAttr(handled_fs, handled_net, scoped)
     libc = ctypes.CDLL(None, use_errno=True)
     ctypes.set_errno(0)
     ruleset_fd = int(
@@ -787,6 +790,22 @@ def build_ruleset(
         raise
     os.set_inheritable(ruleset_fd, True)
     return LandlockRuleset(ruleset_fd, effective_abi, tuple(lowering))
+
+
+def record_identity(path: str) -> dict:
+    """Identity of the object a path names NOW; record it when the policy decides, pass it to
+    GrantRule(conditions={"identity": ...}) so lowering can refuse a substituted object."""
+    st = os.stat(path)
+    return {"dev": str(st.st_dev), "ino": str(st.st_ino)}
+
+
+def _check_identity(descriptor: int, rule: GrantRule) -> None:
+    want = rule.conditions.get("identity") if rule.conditions else None
+    if not want:
+        return
+    st = os.fstat(descriptor)
+    if (str(st.st_dev), str(st.st_ino)) != (str(want.get("dev")), str(want.get("ino"))):
+        raise OSError(errno.ESTALE, f"identity changed since authorization:{rule.selector}")
 
 
 def open_path_descriptor(path: str) -> int:
@@ -838,6 +857,7 @@ def _add_rule(
             )
         descriptor = open_path_descriptor(rule.selector)
         try:
+            _check_identity(descriptor, rule)
             mode = os.fstat(descriptor).st_mode
             permitted_urandom = (
                 stat.S_ISCHR(mode)

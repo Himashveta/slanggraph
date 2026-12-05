@@ -1568,6 +1568,18 @@ def _sql_table_ref(value: str) -> NormalizedObject:
     return NormalizedObject(f"{schema}.{table}", {"schema": schema})
 
 
+def _sql_sqlite_table_ref(value: str) -> NormalizedObject:
+    """SQLite spelling: the default schema is main, so `t`, `T` and `main.t` name one table."""
+    match = _TABLE_REF.fullmatch(value.strip())
+    if match is None:
+        raise ValueError("SQL table reference must be an unquoted [schema.]table")
+    schema = (match.group("schema") or "main").lower()
+    if schema == "public":
+        raise ValueError("SQLite has no public schema; use main or temp")
+    table = match.group("table").lower()
+    return NormalizedObject(f"{schema}.{table}", {"schema": schema})
+
+
 def _mail_domain(value: str) -> NormalizedObject:
     address = value.strip()
     if address.count("@") != 1:
@@ -1586,6 +1598,7 @@ _BUILTIN_NORMALIZERS: Mapping[str, ObjectNormalizer] = MappingProxyType(
         "identity": _identity,
         "mail.domain": _mail_domain,
         "sql.table_ref": _sql_table_ref,
+        "sql.sqlite_table_ref": _sql_sqlite_table_ref,
     }
 )
 
