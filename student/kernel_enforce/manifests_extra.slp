@@ -1,0 +1,5 @@
+# Tools used only by eval_more.py (divergence experiment)
+tool read_note_ci
+  fs read ${WORK}/notes/@{name} need
+tool read_note_bak
+  fs read ${WORK}/notes/@{name} need

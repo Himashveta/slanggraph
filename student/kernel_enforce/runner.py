@@ -34,8 +34,10 @@ def _hook(ev, args):
 if req.get("trace"):
     sys.addaudithook(_hook)
 
+import time as _time
 applied = None
 pol = req.get("policy")
+_t0 = _time.perf_counter()
 if pol:
     try:
         applied = {}
@@ -57,6 +59,7 @@ if os.environ.get("KE_PINNED_SOCK"):
             return socket.socket(fileno=os.dup(_fd))
         return _orig(addr, *a, **k)
     socket.create_connection = _pinned
+apply_ms = (_time.perf_counter() - _t0) * 1000
 tracing = bool(req.get("trace"))
 try:
     v = tools.TOOLS[req["tool"]](**req["kwargs"])
@@ -65,6 +68,7 @@ except BaseException as e:
     out = {"ok": False, "error": f"{type(e).__name__}: {e}"}
 tracing = False
 out["trace"] = events
+out["apply_ms"] = round(apply_ms, 3)
 try: json.dumps(out)
 except TypeError: out["value"] = repr(out.get("value"))
 print(json.dumps(out))

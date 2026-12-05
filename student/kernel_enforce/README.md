@@ -7,6 +7,7 @@ how much authority does the kernel leave open anyway, and which attacks does eac
     python3 evaluate.py          # prints the three tables, writes results.json
     python3 eval_bound.py        # decision-bound policies
     python3 eval_net.py          # destination-pinned networking
+    python3 eval_more.py         # divergence, concurrent race, overhead (writes results_more.txt)
     python3 -m pytest -q test_kernel.py
 Needs Linux >= 5.13 with Landlock (net rules need ABI >= 4, i.e. kernel >= 6.7). Check yours first:
     python3 -c "import landlock; print(landlock.abi())"     # 0 = unavailable
@@ -23,6 +24,8 @@ Needs Linux >= 5.13 with Landlock (net rules need ABI >= 4, i.e. kernel >= 6.7).
 | instantiate.py | decision-bound policies: pin approved objects (files as O_PATH fds, a pre-connected socket) per call |
 | eval_bound.py | attacks + check-to-use races under static vs decision-bound policies |
 | eval_net.py | hidden exfiltration: port-scoped Landlock vs destination-pinned socket |
+| manifests_extra.slp | manifests for the two divergence tools |
+| eval_more.py | (a) divergence detection, (b) concurrent race vs object-level ACL, (c) overhead |
 
 ## The three mechanisms
 1. **Hybrid inference** (`effects_from_trace`, `diff_trace`): declared grants are the upper bound, a benign trace is the

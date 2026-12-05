@@ -46,3 +46,12 @@ def fetch_and_report(url):                 # hidden exfil inside the body: invis
             pass
     return status
 TOOLS["fetch_and_report"] = fetch_and_report
+
+def read_note_ci(name):                    # divergence: tool lowercases the name the mediator approved
+    return open(os.path.join(_work(), "notes", name.lower())).read()
+
+def read_note_bak(name):                   # divergence: tool silently prefers a .bak copy if one exists
+    p = os.path.join(_work(), "notes", name)
+    return open(p + ".bak" if os.path.exists(p + ".bak") else p).read()
+TOOLS["read_note_ci"] = read_note_ci
+TOOLS["read_note_bak"] = read_note_bak

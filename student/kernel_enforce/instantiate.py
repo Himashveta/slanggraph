@@ -21,7 +21,10 @@ def _inside(path, root):
     root = os.path.realpath(root)
     return path == root or path.startswith(root.rstrip("/") + "/")
 
-def instantiate(tool, grants, kwargs, mode, ceiling=None):
+def _canonical(fd):
+    return os.readlink(f"/proc/self/fd/{fd}")
+
+def instantiate(tool, grants, kwargs, mode, ceiling=None, acl=None):
     """-> (allowed, stage, reason, layer, fds).  stage in {'M' mediator, 'C' ceiling check, 'P' pin failed}.
     ceiling: the static Policy; the parent refuses to create/pin anything outside it (no side effect first)."""
     ok, why = P.mediate(grants, kwargs, mode)
@@ -40,7 +43,14 @@ def instantiate(tool, grants, kwargs, mode, ceiling=None):
             except (OSError, TypeError) as e:
                 for fd in fds: os.close(fd)
                 return False, "P", f"unresolvable object {rp}: {e}", None, []
-            os.set_inheritable(fd, True); fds.append(fd); pins.append(rp)
+            canon = _canonical(fd)                    # the object actually pinned, after any concurrent swap
+            if acl is not None and canon not in acl:  # object-level policy (Cedar-style) decided on the PINNED object
+                os.close(fd); [os.close(x) for x in fds]
+                return False, "M", f"acl: {canon} not permitted", None, []
+            if ceiling is not None and not any(_inside(canon, p) for p, _, o in ceiling.fs if o == g.pattern):
+                os.close(fd); [os.close(x) for x in fds]
+                return False, "C", f"pinned {canon} outside static ceiling", None, []
+            os.set_inheritable(fd, True); fds.append(fd); pins.append(canon)
             layer["fs"].append([f"fd:{fd}", PIN_BITS[g.op]])
         elif g.cls == "exec":
             layer["fs"].append([g.pattern, ["EXECUTE", "READ_FILE"]])
