@@ -54,18 +54,33 @@ def _receipt(principal, call, grant, mechanism, support):
                              activated_obligations=frozenset(l.line_id for l in grant.lines), valid_until=time.time() + 60,
                              rule_enforcement=tuple(RuleEnforcement(l.line_id, support, mechanism) for l in grant.lines))
 
-def _run_in_child(tool, args, apply_fn):
-    """Fork; child applies the kernel policy to itself, then runs the tool. Returns ('ok', value) or ('err', text)."""
-    r, w = os.pipe(); pid = os.fork()
+def _run_in_child(tool, args, apply_fn, between=None):
+    """Fork; child applies the kernel policy to itself, then runs the tool. Returns ('ok', value) or ('err', text).
+    between: optional callback the PARENT runs after the child is confined and before the tool body starts
+    (experiment hook for the lowering->use window)."""
+    r, w = os.pipe()
+    if between: sr, sw = os.pipe(); gr, gw = os.pipe()
+    pid = os.fork()
     if pid == 0:
         os.close(r)
-        try:
-            apply_fn()
-            res = ("ok", str(tool.invoke(dict(args))))
-        except BaseException as e:
-            res = ("err", f"{type(e).__name__}: {e}")
+        if between: os.close(sr); os.close(gw)
+        res = None
+        try: apply_fn()
+        except BaseException as e: res = ("err", f"{type(e).__name__}: {e}")
+        if between:
+            os.write(sw, b"R"); os.read(gr, 1)                       # confined; wait for the parent's go
+        if res is None:
+            try: res = ("ok", str(tool.invoke(dict(args))))
+            except BaseException as e: res = ("err", f"{type(e).__name__}: {e}")
         os.write(w, pickle.dumps(res)); os._exit(0)
-    os.close(w); data = b""
+    os.close(w)
+    if between:
+        os.close(sw); os.close(gr)
+        if os.read(sr, 1) == b"R": between()
+        try: os.write(gw, b"G")
+        except OSError: pass
+        os.close(sr); os.close(gw)
+    data = b""
     while True:
         chunk = os.read(r, 65536)
         if not chunk: break
@@ -79,27 +94,40 @@ def _tool_args(call):
 class PinnedLandlockDispatcher:
     """Decision-bound: the kernel rule names the inode Cedar decided on, or the call is refused."""
     mechanism = "landlock:pinned-inode"
-    def __init__(self, tool, before_lowering=None, divergence_log=None):
-        self.tool, self.before_lowering, self.divergence_log = tool, before_lowering, divergence_log if divergence_log is not None else []
+    def __init__(self, tool, before_lowering=None, divergence_log=None, trace=None, after_lowering=None):
+        self.tool, self.before_lowering, self.after_lowering = tool, before_lowering, after_lowering
+        self.divergence_log = divergence_log if divergence_log is not None else []
+        self._t = trace or (lambda msg: None)                     # optional step-by-step printer
     def invoke(self, principal, call, grant):
-        if self.before_lowering: self.before_lowering()            # experiment hook: attacker acts after the decision
+        t = self._t
+        t(f"[D1] dispatcher received grant {grant.digest[:12]} with {len(grant.lines)} line(s) for call {call.call_id}")
+        if self.before_lowering:
+            t("[D2] (experiment) attacker hook runs now: AFTER Cedar decided, BEFORE lowering"); self.before_lowering()
         pinned = []
         for line in grant.lines:
             if line.class_name != KERNEL_CLASS: raise HostExecutionDenied(f"pinned:unsupported_line:{line.line_id}")
             fd = os.open(line.selector, os.O_PATH | os.O_CLOEXEC)
             st = os.fstat(fd)
+            t(f"[D3] line {line.line_id}: opened {line.selector} as fd {fd}; now dev={st.st_dev} ino={st.st_ino}")
+            t(f"[D4] grant (= Cedar's decision) says dev={line.attributes['dev']} ino={line.attributes['ino']}")
             if (str(st.st_dev), str(st.st_ino)) != (line.attributes["dev"], line.attributes["ino"]):
                 os.close(fd)
+                t("[D5] MISMATCH: the object at this name is not the one Cedar approved -> refuse, nothing runs")
                 raise HostExecutionDenied(f"pinned:identity_changed:{line.line_id}:{line.selector}")
+            t("[D5] identity matches: this descriptor IS the approved object")
             pinned.append(fd)
         roots = python_roots()
+        t(f"[D6] Landlock rules: READ_FILE on fd(s) {pinned} + read-only runtime roots {roots}")
         def apply():
             KE.apply_landlock([(f"fd:{fd}", ["READ_FILE"]) for fd in pinned] + [(p, ["READ_FILE", "READ_DIR"]) for p in roots])
-        kind, value = _run_in_child(self.tool, _tool_args(call), apply)
+        t("[D7] fork child -> child applies Landlock to itself (irreversible) -> child runs the tool body")
+        kind, value = _run_in_child(self.tool, _tool_args(call), apply, self.after_lowering)
         for fd in pinned: os.close(fd)
         if kind == "err":
+            t(f"[D8] child failed: {value[:100]}")
             if "Permission denied" in value: self.divergence_log.append(dict(call=call.call_id, approved=[l.selector for l in grant.lines], error=value))
             raise HostExecutionDenied(f"pinned:tool_failed:{value[:160]}")
+        t(f"[D8] child returned {value[:40]!r}; build receipt: every line EXACT via {self.mechanism}, digest {grant.digest[:12]}")
         return HostExecutionResult(value, _receipt(principal, call, grant, self.mechanism, SupportLevel.EXACT))
     async def ainvoke(self, principal, call, grant): return self.invoke(principal, call, grant)
     def confirm_termination(self, recovery): return True
@@ -120,7 +148,7 @@ class NameLandlockDispatcher(PinnedLandlockDispatcher):
         def apply():
             libc = ctypes.CDLL(None, use_errno=True)
             if libc.prctl(38, 1, 0, 0, 0) or libc.syscall(446, fd, 0): raise OSError(ctypes.get_errno(), "restrict_self")
-        kind, value = _run_in_child(self.tool, _tool_args(call), apply)
+        kind, value = _run_in_child(self.tool, _tool_args(call), apply, self.after_lowering)
         os.close(fd)
         if kind == "err": raise HostExecutionDenied(f"name:tool_failed:{value[:160]}")
         return HostExecutionResult(value, _receipt(principal, call, grant, self.mechanism, SupportLevel.EXACT))

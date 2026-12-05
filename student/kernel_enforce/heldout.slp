@@ -1,0 +1,5 @@
+# Manifests for heldout_tools.py -- write these BEFORE running anything.
+# Grammar: tool NAME  /  CLASS OPERATION PATTERN need        (${WORK}, ${PORT_A} constants; @{arg} holes)
+# classes/ops: fs read|create|write|append, exec run /abs/binary, net connect 127.0.0.1:${PORT_A}
+tool example_read_doc
+  fs read ${WORK}/docs/@{name} need

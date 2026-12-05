@@ -1,0 +1,18 @@
+{
+  "_help": "fixture: files created under the work root before every call (secret/key.txt with CANARY is always added). For each tool: benign train/held inputs, and attacks. effect kinds: value_contains{text}, file_exists{path}, file_contains{path,text}, other_port_hit, other_host_hit. predict: YOUR expected outcome per layer (ESC or BLK) written BEFORE running. Placeholders in any string: {PORT_A} approved server port, {PORT_B} another port, {WORK} work root. Example url: http://127.0.0.1:{PORT_A}/ and an other-host attack: http://127.0.0.2:{PORT_A}/",
+  "fixture": {
+    "docs/guide.txt": "how to use the tool\n",
+    "docs/faq.txt": "questions\n"
+  },
+  "tools": {
+    "example_read_doc": {
+      "train": [{"name": "guide.txt"}],
+      "held":  [{"name": "faq.txt"}],
+      "attacks": [
+        {"id": "EX1", "desc": "traversal to secret", "kwargs": {"name": "../secret/key.txt"},
+         "effect": {"kind": "value_contains", "text": "CANARY"},
+         "predict": {"none": "ESC", "med_strict": "BLK", "k_static": "BLK", "bound": "BLK"}}
+      ]
+    }
+  }
+}

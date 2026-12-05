@@ -6,6 +6,9 @@ os.environ.update(req["env"])
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # Import everything the tool might lazily need BEFORE the sandbox closes (runtime baseline, not tool authority)
 import tools, landlock, subprocess, shutil, socket, http.client, urllib.parse, codecs, encodings.idna, traceback  # noqa
+if os.environ.get("KE_EXTRA_TOOLS"):                       # e.g. heldout_tools: student-written tools
+    import importlib
+    tools.TOOLS.update(importlib.import_module(os.environ["KE_EXTRA_TOOLS"]).TOOLS)
 
 events, tracing = [], False
 def _hook(ev, args):
