@@ -107,8 +107,18 @@ _ARCH = {"x86_64": (0xC000003E, dict(execve=59, execveat=322, socket=41, ptrace=
 AF_UNIX = 1
 
 
-def apply_seccomp(deny_exec=True, deny_inet_sockets=True, deny_ptrace=True):
-    """Deny execve/execveat, ptrace, and socket(domain != AF_UNIX). EPERM (not kill) so tools fail visibly."""
+# Syscalls behind authority channels the policy language has no name for (Landlock leaves some open on
+# every ABI: metadata; others only on old ABIs: truncate < 3, signals/abstract sockets < 6).
+_CHANNELS = {
+ "x86_64": dict(truncate=[76, 77], metadata=[90, 91, 268, 452, 92, 93, 94, 260, 132, 235, 280, 261, 188, 189, 190, 197, 198, 199],
+                signal=[62, 200, 234, 129, 297], unix_socket=[]),
+ "aarch64": dict(truncate=[45, 46], metadata=[52, 53, 452, 55, 54, 88, 5, 6, 7, 14, 15, 16],
+                 signal=[129, 130, 131, 240, 138], unix_socket=[]),
+}
+
+def apply_seccomp(deny_exec=True, deny_inet_sockets=True, deny_ptrace=True, deny_channels=(), deny_unix_sockets=False):
+    """Deny execve/execveat, ptrace, and socket(domain != AF_UNIX). EPERM (not kill) so tools fail visibly.
+    deny_channels: any of 'truncate', 'metadata', 'signal' (see _CHANNELS); deny_unix_sockets: also refuse AF_UNIX."""
     m = platform.machine()
     if m not in _ARCH:
         raise OSError(f"seccomp table missing for {m}")
@@ -128,12 +138,15 @@ def apply_seccomp(deny_exec=True, deny_inet_sockets=True, deny_ptrace=True):
     denied = []
     if deny_exec: denied += [nr["execve"], nr["execveat"]]
     if deny_ptrace: denied += [nr["ptrace"]]
+    for ch in deny_channels: denied += _CHANNELS[m][ch]
     for n in denied:
         emit(JEQ, n, jt="deny", jf=None)
-    if deny_inet_sockets:
+    if deny_unix_sockets:
+        emit(JEQ, nr["socket"], jt="deny", jf=None)
+    elif deny_inet_sockets:
         emit(JEQ, nr["socket"], jt="sock", jf=None)
     emit(RET, ALLOW)
-    if deny_inet_sockets:
+    if deny_inet_sockets and not deny_unix_sockets:
         label("sock"); emit(LD, 16)          # args[0] low 32 bits = domain
         emit(JEQ, AF_UNIX, jt="allow", jf="deny")
     label("allow"); emit(RET, ALLOW)
@@ -150,4 +163,4 @@ def apply_seccomp(deny_exec=True, deny_inet_sockets=True, deny_ptrace=True):
     fprog = _Prog(len(prog), ctypes.cast(buf, ctypes.c_void_p))
     _check(_libc.prctl(38, 1, 0, 0, 0), "no_new_privs")
     _check(_libc.prctl(22, 2, ctypes.byref(fprog)), "seccomp")
-    return dict(denied_syscalls=sorted(denied), inet_sockets_denied=deny_inet_sockets)
+    return dict(denied_syscalls=sorted(denied), inet_sockets_denied=deny_inet_sockets, unix_sockets_denied=deny_unix_sockets)

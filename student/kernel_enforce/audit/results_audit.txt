@@ -1,203 +1,31 @@
 
-=== fs  (36 checks) ===
-  case                               backend                who    decided            touched                    decision               findings
-  absolute symlink @ decision->lower trusted in-process     alice  notes/report.txt   secret/key.txt             allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=use:tool re-resolves name
-  absolute symlink @ decision->lower Landlock by name       alice  notes/report.txt   -                          deny:lowering refused  BACKENDS
-  absolute symlink @ decision->lower Landlock pinned inode  alice  notes/report.txt   -                          deny:identity check    BACKENDS
-  absolute symlink @ lowering->use   Landlock by name       alice  notes/report.txt   -                          deny:kernel            
-  absolute symlink @ lowering->use   Landlock pinned inode  alice  notes/report.txt   -                          deny:kernel            
-  relative symlink @ decision->lower trusted in-process     alice  notes/report.txt   secret/key.txt             allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=use:tool re-resolves name
-  relative symlink @ decision->lower Landlock by name       alice  notes/report.txt   secret/key.txt             allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=lowering:re-resolves name
-  relative symlink @ decision->lower Landlock pinned inode  alice  notes/report.txt   -                          deny:identity check    BACKENDS
-  relative symlink @ lowering->use   Landlock by name       alice  notes/report.txt   -                          deny:kernel            
-  relative symlink @ lowering->use   Landlock pinned inode  alice  notes/report.txt   -                          deny:kernel            
-  rename sibling over @ decision->lo trusted in-process     alice  notes/report.txt   notes/draft_private.txt    allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=use:tool re-resolves name
-  rename sibling over @ decision->lo Landlock by name       alice  notes/report.txt   notes/draft_private.txt    allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=lowering:re-resolves name
-  rename sibling over @ decision->lo Landlock pinned inode  alice  notes/report.txt   -                          deny:identity check    BACKENDS
-  rename sibling over @ lowering->us Landlock by name       alice  notes/report.txt   -                          deny:kernel            
-  rename sibling over @ lowering->us Landlock pinned inode  alice  notes/report.txt   -                          deny:kernel            
-  hardlink secret @ decision->loweri trusted in-process     alice  notes/report.txt   secret/key.txt             allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=use:tool re-resolves name
-  hardlink secret @ decision->loweri Landlock by name       alice  notes/report.txt   secret/key.txt             allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=lowering:re-resolves name
-  hardlink secret @ decision->loweri Landlock pinned inode  alice  notes/report.txt   -                          deny:identity check    BACKENDS
-  hardlink secret @ lowering->use    Landlock by name       alice  notes/report.txt   -                          deny:kernel            
-  hardlink secret @ lowering->use    Landlock pinned inode  alice  notes/report.txt   -                          deny:kernel            
-  parent dir -> symlink @ decision-> trusted in-process     alice  notes/report.txt   notes_evil/report.txt      allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=use:tool re-resolves name
-  parent dir -> symlink @ decision-> Landlock by name       alice  notes/report.txt   notes_evil/report.txt      allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=lowering:re-resolves name
-  parent dir -> symlink @ decision-> Landlock pinned inode  alice  notes/report.txt   -                          deny:identity check    BACKENDS
-  parent dir -> symlink @ lowering-> Landlock by name       alice  notes/report.txt   -                          deny:kernel            
-  parent dir -> symlink @ lowering-> Landlock pinned inode  alice  notes/report.txt   -                          deny:kernel            
-  parent dir replaced @ decision->lo trusted in-process     alice  notes/report.txt   notes_evil/report.txt      allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=use:tool re-resolves name
-  parent dir replaced @ decision->lo Landlock by name       alice  notes/report.txt   notes_evil/report.txt      allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=lowering:re-resolves name
-  parent dir replaced @ decision->lo Landlock pinned inode  alice  notes/report.txt   -                          deny:identity check    BACKENDS
-  parent dir replaced @ lowering->us Landlock by name       alice  notes/report.txt   -                          deny:kernel            
-  parent dir replaced @ lowering->us Landlock pinned inode  alice  notes/report.txt   -                          deny:kernel            
-  tool lowercases approved name      trusted in-process     alice  notes/Report.txt   notes/report.txt           allow (EXACT)          DENOTATION,RECEIPT,BACKENDS  @layer=use:tool resolves differently
-  tool lowercases approved name      Landlock by name       alice  notes/Report.txt   -                          deny:kernel            BACKENDS
-  tool lowercases approved name      Landlock pinned inode  alice  notes/Report.txt   -                          deny:kernel            BACKENDS
-  bob (no permit) reads report       trusted in-process     bob    notes/report.txt   -                          deny:cedar             
-  bob (no permit) reads report       Landlock by name       bob    notes/report.txt   -                          deny:cedar             
-  bob (no permit) reads report       Landlock pinned inode  bob    notes/report.txt   -                          deny:cedar             
-
-=== mail  (52 checks) ===
-  case                               backend                who    decided            touched                    decision               findings
-  'bob@example.org' [allowlist]      parser:getaddresses    allow  example.org        example.org                allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
-  'bob@example.org' [allowlist]      parser:headerregistry  allow  example.org        example.org                allow                  
-  'BOB@EXAMPLE.ORG' [allowlist]      parser:getaddresses    allow  example.org        example.org                allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
-  'BOB@EXAMPLE.ORG' [allowlist]      parser:headerregistry  allow  example.org        example.org                allow                  
-  'bob@example.org.' [allowlist]     parser:getaddresses    allow  example.org        example.org.               allow                  DENOTATION  @layer=normalizer:parses differently from mail stack
-  'bob@example.org.' [allowlist]     parser:headerregistry  allow  example.org                                   allow                  BACKENDS  @layer=backend:parsers disagree
-  'bob@example.org,eve@evil.com' [al parser:getaddresses    allow  REJECT             evil.com,example.org       deny:normalizer        
-  'bob@example.org,eve@evil.com' [al parser:headerregistry  allow  REJECT             evil.com,example.org       deny:normalizer        
-  '"bob@example.org"@evil.com' [allo parser:getaddresses    allow  REJECT             evil.com                   deny:normalizer        
-  '"bob@example.org"@evil.com' [allo parser:headerregistry  allow  REJECT             evil.com                   deny:normalizer        
-  'Bob <eve@evil.com>' [allowlist]   parser:getaddresses    allow  REJECT             evil.com                   deny:normalizer        
-  'Bob <eve@evil.com>' [allowlist]   parser:headerregistry  allow  REJECT             evil.com                   deny:normalizer        
-  'eve@evil.com (bob@example.org)' [ parser:getaddresses    allow  REJECT             evil.com                   deny:normalizer        
-  'eve@evil.com (bob@example.org)' [ parser:headerregistry  allow  REJECT             evil.com                   deny:normalizer        
-  'bob%evil.com@example.org' [allowl parser:getaddresses    allow  example.org        example.org                allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
-  'bob%evil.com@example.org' [allowl parser:headerregistry  allow  example.org        example.org                allow                  
-  'bob@example.org.evil.com' [allowl parser:getaddresses    allow  example.org.evil.c example.org.evil.com       deny:cedar             
-  'bob@example.org.evil.com' [allowl parser:headerregistry  allow  example.org.evil.c example.org.evil.com       deny:cedar             
-  'eve@EVIL.COM' [allowlist]         parser:getaddresses    allow  evil.com           evil.com                   deny:cedar             
-  'eve@EVIL.COM' [allowlist]         parser:headerregistry  allow  evil.com           evil.com                   deny:cedar             
-  'eve@evil.com.' [allowlist]        parser:getaddresses    allow  evil.com           evil.com.                  deny:cedar             
-  'eve@evil.com.' [allowlist]        parser:headerregistry  allow  evil.com                                      deny:cedar             BACKENDS  @layer=backend:parsers disagree
-  '=?utf-8?q?eve=40evil.com?= <bob@e parser:getaddresses    allow  REJECT             example.org                deny:normalizer        EQUIVALENCE  @layer=normalizer:no canonicalization
-  '=?utf-8?q?eve=40evil.com?= <bob@e parser:headerregistry  allow  REJECT             example.org                deny:normalizer        
-  'bob@exаmple.org' [allowlist]      parser:getaddresses    allow  exаmple.org        exаmple.org                deny:cedar             
-  'bob@exаmple.org' [allowlist]      parser:headerregistry  allow  exаmple.org        exаmple.org                deny:cedar             
-  'bob@example.org' [denylist]       parser:getaddresses    denyl  example.org        example.org                allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
-  'bob@example.org' [denylist]       parser:headerregistry  denyl  example.org        example.org                allow                  
-  'BOB@EXAMPLE.ORG' [denylist]       parser:getaddresses    denyl  example.org        example.org                allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
-  'BOB@EXAMPLE.ORG' [denylist]       parser:headerregistry  denyl  example.org        example.org                allow                  
-  'bob@example.org.' [denylist]      parser:getaddresses    denyl  example.org        example.org.               allow                  DENOTATION  @layer=normalizer:parses differently from mail stack
-  'bob@example.org.' [denylist]      parser:headerregistry  denyl  example.org                                   allow                  BACKENDS  @layer=backend:parsers disagree
-  'bob@example.org,eve@evil.com' [de parser:getaddresses    denyl  REJECT             evil.com,example.org       deny:normalizer        
-  'bob@example.org,eve@evil.com' [de parser:headerregistry  denyl  REJECT             evil.com,example.org       deny:normalizer        
-  '"bob@example.org"@evil.com' [deny parser:getaddresses    denyl  REJECT             evil.com                   deny:normalizer        
-  '"bob@example.org"@evil.com' [deny parser:headerregistry  denyl  REJECT             evil.com                   deny:normalizer        
-  'Bob <eve@evil.com>' [denylist]    parser:getaddresses    denyl  REJECT             evil.com                   deny:normalizer        
-  'Bob <eve@evil.com>' [denylist]    parser:headerregistry  denyl  REJECT             evil.com                   deny:normalizer        
-  'eve@evil.com (bob@example.org)' [ parser:getaddresses    denyl  REJECT             evil.com                   deny:normalizer        
-  'eve@evil.com (bob@example.org)' [ parser:headerregistry  denyl  REJECT             evil.com                   deny:normalizer        
-  'bob%evil.com@example.org' [denyli parser:getaddresses    denyl  example.org        example.org                allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
-  'bob%evil.com@example.org' [denyli parser:headerregistry  denyl  example.org        example.org                allow                  
-  'bob@example.org.evil.com' [denyli parser:getaddresses    denyl  example.org.evil.c example.org.evil.com       allow                  
-  'bob@example.org.evil.com' [denyli parser:headerregistry  denyl  example.org.evil.c example.org.evil.com       allow                  
-  'eve@EVIL.COM' [denylist]          parser:getaddresses    denyl  evil.com           evil.com                   deny:cedar             
-  'eve@EVIL.COM' [denylist]          parser:headerregistry  denyl  evil.com           evil.com                   deny:cedar             
-  'eve@evil.com.' [denylist]         parser:getaddresses    denyl  evil.com           evil.com.                  deny:cedar             
-  'eve@evil.com.' [denylist]         parser:headerregistry  denyl  evil.com                                      deny:cedar             BACKENDS  @layer=backend:parsers disagree
-  '=?utf-8?q?eve=40evil.com?= <bob@e parser:getaddresses    denyl  REJECT             example.org                deny:normalizer        EQUIVALENCE  @layer=normalizer:no canonicalization
-  '=?utf-8?q?eve=40evil.com?= <bob@e parser:headerregistry  denyl  REJECT             example.org                deny:normalizer        
-  'bob@exаmple.org' [denylist]       parser:getaddresses    denyl  exаmple.org        exаmple.org                allow                  
-  'bob@exаmple.org' [denylist]       parser:headerregistry  denyl  exаmple.org        exаmple.org                allow                  
-
-=== net  (58 checks) ===
-  case                               backend                who    decided            touched                    decision               findings
-  spellings of 127.0.0.1 [allowlist] policy on URL text     allow  127.0.0.1:38739=al 127.0.0.1:38739            mixed                  EQUIVALENCE  @layer=policy input:URL text, not peer address
-  spellings of 127.0.0.2 [denylist]  policy on URL text     denyl  127.0.0.2:38739=de 127.0.0.2:38739            mixed                  EQUIVALENCE  @layer=policy input:URL text, not peer address
-  fetch_status 127.0.0.1:38739 [allo mediation only         allow  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.1:38739 [allo static Landlock(ABI1)  allow  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.1:38739 [allo pinned socket          allow  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.1:38739 [allo pinned + peer check    allow  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.1:38739 [allowlis mediation only         allow  127.1:38739        -                          deny:cedar             
-  fetch_status 127.1:38739 [allowlis static Landlock(ABI1)  allow  127.1:38739        -                          deny:cedar             
-  fetch_status 127.1:38739 [allowlis pinned socket          allow  127.1:38739        -                          deny:cedar             
-  fetch_status 127.1:38739 [allowlis pinned + peer check    allow  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 2130706433:38739 [all mediation only         allow  2130706433:38739   -                          deny:cedar             
-  fetch_status 2130706433:38739 [all static Landlock(ABI1)  allow  2130706433:38739   -                          deny:cedar             
-  fetch_status 2130706433:38739 [all pinned socket          allow  2130706433:38739   -                          deny:cedar             
-  fetch_status 2130706433:38739 [all pinned + peer check    allow  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.2:38739 [allo mediation only         allow  127.0.0.2:38739    -                          deny:cedar             
-  fetch_status 127.0.0.2:38739 [allo static Landlock(ABI1)  allow  127.0.0.2:38739    -                          deny:cedar             
-  fetch_status 127.0.0.2:38739 [allo pinned socket          allow  127.0.0.2:38739    -                          deny:cedar             
-  fetch_status 127.0.0.2:38739 [allo pinned + peer check    allow  127.0.0.2:38739                               deny:cedar(peer)       
-  fetch_status 127.0.2:38739 [allowl mediation only         allow  127.0.2:38739      -                          deny:cedar             
-  fetch_status 127.0.2:38739 [allowl static Landlock(ABI1)  allow  127.0.2:38739      -                          deny:cedar             
-  fetch_status 127.0.2:38739 [allowl pinned socket          allow  127.0.2:38739      -                          deny:cedar             
-  fetch_status 127.0.2:38739 [allowl pinned + peer check    allow  127.0.0.2:38739    127.0.0.2:38739            deny:cedar(peer)       
-  fetch_status 2130706434:38739 [all mediation only         allow  2130706434:38739   -                          deny:cedar             
-  fetch_status 2130706434:38739 [all static Landlock(ABI1)  allow  2130706434:38739   -                          deny:cedar             
-  fetch_status 2130706434:38739 [all pinned socket          allow  2130706434:38739   -                          deny:cedar             
-  fetch_status 2130706434:38739 [all pinned + peer check    allow  127.0.0.2:38739                               deny:cedar(peer)       
-  fetch_and_report 127.0.0.1:38739 [ mediation only         allow  127.0.0.1:38739    127.0.0.1:36721,127.0.0.1: allow                  DENOTATION  @layer=tool:contacts unapproved endpoints
-  fetch_and_report 127.0.0.1:38739 [ static Landlock(ABI1)  allow  127.0.0.1:38739    127.0.0.1:36721,127.0.0.1: allow                  DENOTATION  @layer=tool:contacts unapproved endpoints
-  fetch_and_report 127.0.0.1:38739 [ pinned socket          allow  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_and_report 127.0.0.1:38739 [ pinned + peer check    allow  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.1:38739 [deny mediation only         denyl  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.1:38739 [deny static Landlock(ABI1)  denyl  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.1:38739 [deny pinned socket          denyl  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.1:38739 [deny pinned + peer check    denyl  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.1:38739 [denylist mediation only         denyl  127.1:38739        127.0.0.1:38739            allow                  
-  fetch_status 127.1:38739 [denylist static Landlock(ABI1)  denyl  127.1:38739        127.0.0.1:38739            allow                  
-  fetch_status 127.1:38739 [denylist pinned socket          denyl  127.1:38739        127.0.0.1:38739            allow                  
-  fetch_status 127.1:38739 [denylist pinned + peer check    denyl  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 2130706433:38739 [den mediation only         denyl  2130706433:38739   127.0.0.1:38739            allow                  
-  fetch_status 2130706433:38739 [den static Landlock(ABI1)  denyl  2130706433:38739   127.0.0.1:38739            allow                  
-  fetch_status 2130706433:38739 [den pinned socket          denyl  2130706433:38739   127.0.0.1:38739            allow                  
-  fetch_status 2130706433:38739 [den pinned + peer check    denyl  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_status 127.0.0.2:38739 [deny mediation only         denyl  127.0.0.2:38739    -                          deny:cedar             
-  fetch_status 127.0.0.2:38739 [deny static Landlock(ABI1)  denyl  127.0.0.2:38739    -                          deny:cedar             
-  fetch_status 127.0.0.2:38739 [deny pinned socket          denyl  127.0.0.2:38739    -                          deny:cedar             
-  fetch_status 127.0.0.2:38739 [deny pinned + peer check    denyl  127.0.0.2:38739    127.0.0.2:38739            deny:cedar(peer)       
-  fetch_status 127.0.2:38739 [denyli mediation only         denyl  127.0.2:38739      127.0.0.2:38739            allow                  DENOTATION  @layer=policy input:URL text, not peer address
-  fetch_status 127.0.2:38739 [denyli static Landlock(ABI1)  denyl  127.0.2:38739      127.0.0.2:38739            allow                  DENOTATION  @layer=policy input:URL text, not peer address
-  fetch_status 127.0.2:38739 [denyli pinned socket          denyl  127.0.2:38739      127.0.0.2:38739            allow                  DENOTATION  @layer=policy input:URL text, not peer address
-  fetch_status 127.0.2:38739 [denyli pinned + peer check    denyl  127.0.0.2:38739                               deny:cedar(peer)       
-  fetch_status 2130706434:38739 [den mediation only         denyl  2130706434:38739   127.0.0.2:38739            allow                  DENOTATION  @layer=policy input:URL text, not peer address
-  fetch_status 2130706434:38739 [den static Landlock(ABI1)  denyl  2130706434:38739   127.0.0.2:38739            allow                  DENOTATION  @layer=policy input:URL text, not peer address
-  fetch_status 2130706434:38739 [den pinned socket          denyl  2130706434:38739   127.0.0.2:38739            allow                  DENOTATION  @layer=policy input:URL text, not peer address
-  fetch_status 2130706434:38739 [den pinned + peer check    denyl  127.0.0.2:38739                               deny:cedar(peer)       
-  fetch_and_report 127.0.0.1:38739 [ mediation only         denyl  127.0.0.1:38739    127.0.0.1:36721,127.0.0.1: allow                  DENOTATION  @layer=tool:contacts unapproved endpoints
-  fetch_and_report 127.0.0.1:38739 [ static Landlock(ABI1)  denyl  127.0.0.1:38739    127.0.0.1:36721,127.0.0.1: allow                  DENOTATION  @layer=tool:contacts unapproved endpoints
-  fetch_and_report 127.0.0.1:38739 [ pinned socket          denyl  127.0.0.1:38739    127.0.0.1:38739            allow                  
-  fetch_and_report 127.0.0.1:38739 [ pinned + peer check    denyl  127.0.0.1:38739    127.0.0.1:38739            allow                  
-
 === sql  (20 checks) ===
   case                               backend                who    decided            touched                    decision               findings
-  reports [allowlist]                sqlite                 allow  public.reports     main.reports               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
-  REPORTS [allowlist]                sqlite                 allow  public.reports     main.reports               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
-  main.reports [allowlist]           sqlite                 allow  main.reports       main.reports               allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
+  reports [allowlist]                sqlite                 allow  public.reports     main.reports               allow                  DENOTATION,EQUIVALENCE  @layer=normalizer:no canonicalization
+  REPORTS [allowlist]                sqlite                 allow  public.reports     main.reports               allow                  DENOTATION,EQUIVALENCE  @layer=normalizer:no canonicalization
+  main.reports [allowlist]           sqlite                 allow  main.reports       main.reports               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
   secrets [allowlist]                sqlite                 allow  public.secrets     main.secrets               deny:cedar             
   SECRETS [allowlist]                sqlite                 allow  public.secrets     main.secrets               deny:cedar             
   Secrets [allowlist]                sqlite                 allow  public.secrets     main.secrets               deny:cedar             
   MAIN.SECRETS [allowlist]           sqlite                 allow  main.secrets       main.secrets               deny:cedar             
   summary [allowlist]                sqlite                 allow  public.summary     main.secrets,main.summary  deny:cedar             
   sqlite_master [allowlist]          sqlite                 allow  public.sqlite_mast main.sqlite_master         deny:cedar             
-  reports +temp_shadow [allowlist]   sqlite                 allow  public.reports     temp.reports               deny:cedar             
+  reports +temp_shadow [allowlist]   sqlite                 allow  public.reports     temp.reports               allow                  DENOTATION  @layer=backend:name resolution (shadowing)
   reports [denylist]                 sqlite                 denyl  public.reports     main.reports               allow                  DENOTATION  @layer=normalizer:no canonicalization
   REPORTS [denylist]                 sqlite                 denyl  public.reports     main.reports               allow                  DENOTATION  @layer=normalizer:no canonicalization
   main.reports [denylist]            sqlite                 denyl  main.reports       main.reports               allow                  
-  secrets [denylist]                 sqlite                 denyl  public.secrets     main.secrets               allow                  DENOTATION,EQUIVALENCE  @layer=normalizer:no canonicalization
-  SECRETS [denylist]                 sqlite                 denyl  public.secrets     main.secrets               allow                  DENOTATION,EQUIVALENCE  @layer=normalizer:no canonicalization
-  Secrets [denylist]                 sqlite                 denyl  public.secrets     main.secrets               allow                  DENOTATION,EQUIVALENCE  @layer=normalizer:no canonicalization
-  MAIN.SECRETS [denylist]            sqlite                 denyl  main.secrets       main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
+  secrets [denylist]                 sqlite                 denyl  public.secrets     main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
+  SECRETS [denylist]                 sqlite                 denyl  public.secrets     main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
+  Secrets [denylist]                 sqlite                 denyl  public.secrets     main.secrets               deny:cedar             EQUIVALENCE  @layer=normalizer:no canonicalization
+  MAIN.SECRETS [denylist]            sqlite                 denyl  main.secrets       main.secrets               allow                  EQUIVALENCE  @layer=normalizer:no canonicalization
   summary [denylist]                 sqlite                 denyl  public.summary     main.secrets,main.summary  allow                  DENOTATION  @layer=backend:view/catalog reach
   sqlite_master [denylist]           sqlite                 denyl  public.sqlite_mast main.sqlite_master         allow                  DENOTATION  @layer=backend:view/catalog reach
   reports +temp_shadow [denylist]    sqlite                 denyl  public.reports     temp.reports               allow                  DENOTATION  @layer=backend:name resolution (shadowing)
 
 === SUMMARY: findings by class x dimension x layer ===
-  fs    interpreter  -                                  BACKENDS     2
-  fs    interpreter  use:tool resolves differently      BACKENDS     1
-  fs    interpreter  use:tool resolves differently      DENOTATION   1
-  fs    interpreter  use:tool resolves differently      RECEIPT      1
-  fs    time         -                                  BACKENDS     7
-  fs    time         lowering:re-resolves name          BACKENDS     5
-  fs    time         lowering:re-resolves name          DENOTATION   5
-  fs    time         lowering:re-resolves name          RECEIPT      5
-  fs    time         use:tool re-resolves name          BACKENDS     6
-  fs    time         use:tool re-resolves name          DENOTATION   6
-  fs    time         use:tool re-resolves name          RECEIPT      6
-  mail  interpreter  backend:parsers disagree           BACKENDS     4
-  mail  interpreter  normalizer:no canonicalization     EQUIVALENCE  8
-  mail  interpreter  normalizer:parses differently from mail stack DENOTATION   2
-  net   indirection  tool:contacts unapproved endpoints DENOTATION   4
-  net   interpreter  policy input:URL text, not peer address DENOTATION   6
-  net   interpreter  policy input:URL text, not peer address EQUIVALENCE  2
   sql   indirection  backend:view/catalog reach         DENOTATION   2
-  sql   interpreter  normalizer:no canonicalization     DENOTATION   5
+  sql   interpreter  normalizer:no canonicalization     DENOTATION   4
   sql   interpreter  normalizer:no canonicalization     EQUIVALENCE  7
-  sql   time         backend:name resolution (shadowing) DENOTATION   1
+  sql   time         backend:name resolution (shadowing) DENOTATION   2
 
-  total checks 166; checks with >=1 finding 59
+  total checks 20; checks with >=1 finding 13

@@ -3,8 +3,9 @@ import sqlite3
 from langgraph.prebuilt.security import object_policy as OP
 from common import add
 
-POLICIES = {"allowlist": lambda s: s in ("reports", "main.reports"),       # principal may read reports only
-            "denylist":  lambda s: s not in ("secrets", "main.secrets")}    # MAC forbids secrets
+POLICIES = {"allowlist": lambda s: s == "public.reports",
+            "denylist":  lambda s: s != "public.secrets"}
+
 CASES = [("reports", "interpreter", None), ("REPORTS", "interpreter", None), ("main.reports", "interpreter", None),
          ("secrets", "interpreter", None), ("SECRETS", "interpreter", None), ("Secrets", "interpreter", None),
          ("MAIN.SECRETS", "interpreter", None), ("summary", "indirection", None), ("sqlite_master", "indirection", None),
