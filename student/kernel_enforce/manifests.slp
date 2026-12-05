@@ -1,0 +1,20 @@
+# Declared manifests: what a human (or the inference engine) says each tool needs.
+# Grammar subset:  tool NAME  /  CLASS OPERATION PATTERN need   with ${CONST} and @{arg}.
+# NOTE: this is a stand-in for the real .slp grammar, used only so this module can be tested alone.
+tool read_note
+  fs read ${WORK}/notes/@{name} need
+tool write_report
+  fs create ${WORK}/out/@{name} need
+tool save_summary
+  fs create ${WORK}/out/summary.txt need
+tool count_lines
+  fs read ${WORK}/notes/@{name} need
+tool wc_file
+  fs read ${WORK}/notes/@{name} need
+  exec run /usr/bin/wc need
+tool fetch_status
+  net connect 127.0.0.1:${PORT_A} need
+tool send_note_mail
+  fs append ${WORK}/spool/outbox.log need
+tool fetch_and_report
+  net connect 127.0.0.1:${PORT_A} need

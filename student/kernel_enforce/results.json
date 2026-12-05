@@ -1,0 +1,1159 @@
+{
+ "env": {
+  "abi": 1,
+  "kernel": "5.15.0-204-generic"
+ },
+ "findings": {
+  "read_note": [],
+  "write_report": [],
+  "save_summary": [],
+  "count_lines": [
+   "UNDERDECLARED fs ['append', 'create', 'write'] /tmp/ke_70sz9xu9/out/.counts"
+  ],
+  "wc_file": [],
+  "fetch_status": [],
+  "send_note_mail": [],
+  "fetch_and_report": [
+   "UNDERDECLARED net ['connect'] 127.0.0.2",
+   "UNDERDECLARED net ['connect'] 127.0.0.1"
+  ]
+ },
+ "policies": {
+  "read_note/static": {
+   "rules": [
+    [
+     "$W/notes",
+     [
+      "READ_FILE",
+      "READ_DIR"
+     ],
+     "$W/notes/@{name}"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/notes/@{name}",
+     "dir (pattern hole -> directory grant)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [
+     "$W/notes/sub/deep.txt"
+    ],
+    "any_name_create": false,
+    "rights": 2,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "read_note/hybrid": {
+   "rules": [
+    [
+     "$W/notes",
+     [
+      "READ_FILE"
+     ],
+     "$W/notes/@{name}"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/notes/@{name}",
+     "dir (pattern hole -> directory grant)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [
+     "$W/notes/sub/deep.txt"
+    ],
+    "any_name_create": false,
+    "rights": 1,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "read_note/trace": {
+   "rules": [
+    [
+     "$W/notes/a.txt",
+     [
+      "READ_FILE"
+     ],
+     "observed"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 1,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "write_report/static": {
+   "rules": [
+    [
+     "$W/out",
+     [
+      "MAKE_REG",
+      "WRITE_FILE",
+      "TRUNCATE"
+     ],
+     "$W/out/@{name}"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/out/@{name}",
+     "dir (pattern hole -> directory grant)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "write_report/hybrid": {
+   "rules": [
+    [
+     "$W/out",
+     [
+      "MAKE_REG",
+      "WRITE_FILE",
+      "TRUNCATE"
+     ],
+     "$W/out/@{name}"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/out/@{name}",
+     "dir (pattern hole -> directory grant)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "write_report/trace": {
+   "rules": [
+    [
+     "$W/out",
+     [
+      "MAKE_REG",
+      "TRUNCATE",
+      "WRITE_FILE"
+     ],
+     "observed"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "save_summary/static": {
+   "rules": [
+    [
+     "$W/out",
+     [
+      "MAKE_REG",
+      "WRITE_FILE",
+      "TRUNCATE"
+     ],
+     "$W/out/summary.txt"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/out/summary.txt",
+     "parent dir (target may not exist yet)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [
+     "$W/out/old1.txt",
+     "$W/out/old2.txt"
+    ],
+    "any_name_create": true,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "save_summary/hybrid": {
+   "rules": [
+    [
+     "$W/out",
+     [
+      "MAKE_REG",
+      "WRITE_FILE",
+      "TRUNCATE"
+     ],
+     "$W/out/summary.txt"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/out/summary.txt",
+     "parent dir (target may not exist yet)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [
+     "$W/out/old1.txt",
+     "$W/out/old2.txt"
+    ],
+    "any_name_create": true,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "save_summary/trace": {
+   "rules": [
+    [
+     "$W/out",
+     [
+      "MAKE_REG",
+      "TRUNCATE",
+      "WRITE_FILE"
+     ],
+     "observed"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [],
+   "residual": {
+    "extra_files": [
+     "$W/out/old1.txt",
+     "$W/out/old2.txt"
+    ],
+    "any_name_create": true,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "count_lines/static": {
+   "rules": [
+    [
+     "$W/notes",
+     [
+      "READ_FILE",
+      "READ_DIR"
+     ],
+     "$W/notes/@{name}"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/notes/@{name}",
+     "dir (pattern hole -> directory grant)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [
+     "$W/notes/sub/deep.txt"
+    ],
+    "any_name_create": false,
+    "rights": 2,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "count_lines/hybrid": {
+   "rules": [
+    [
+     "$W/notes",
+     [
+      "READ_FILE"
+     ],
+     "$W/notes/@{name}"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/notes/@{name}",
+     "dir (pattern hole -> directory grant)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [
+     "$W/notes/sub/deep.txt"
+    ],
+    "any_name_create": false,
+    "rights": 1,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "count_lines/trace": {
+   "rules": [
+    [
+     "$W/notes/a.txt",
+     [
+      "READ_FILE"
+     ],
+     "observed"
+    ],
+    [
+     "$W/out",
+     [
+      "MAKE_REG",
+      "WRITE_FILE"
+     ],
+     "observed"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [],
+   "residual": {
+    "extra_files": [
+     "$W/out/old1.txt",
+     "$W/out/old2.txt"
+    ],
+    "any_name_create": true,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "wc_file/static": {
+   "rules": [
+    [
+     "$W/notes",
+     [
+      "READ_FILE",
+      "READ_DIR"
+     ],
+     "$W/notes/@{name}"
+    ],
+    [
+     "/usr/bin/wc",
+     [
+      "EXECUTE",
+      "READ_FILE"
+     ],
+     "/usr/bin/wc"
+    ],
+    [
+     "/bin/sh",
+     [
+      "EXECUTE",
+      "READ_FILE"
+     ],
+     "baseline"
+    ],
+    [
+     "/usr/lib",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/lib",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/lib64",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/etc/ld.so.cache",
+     [
+      "READ_FILE"
+     ],
+     "baseline"
+    ],
+    [
+     "/dev/null",
+     [
+      "READ_FILE",
+      "WRITE_FILE"
+     ],
+     "baseline"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": false,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/notes/@{name}",
+     "dir (pattern hole -> directory grant)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [
+     "$W/notes/sub/deep.txt"
+    ],
+    "any_name_create": false,
+    "rights": 4,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "inet-socket"
+    ]
+   }
+  },
+  "wc_file/hybrid": {
+   "rules": [
+    [
+     "$W/notes",
+     [
+      "READ_FILE"
+     ],
+     "$W/notes/@{name}"
+    ],
+    [
+     "/usr/bin/wc",
+     [
+      "EXECUTE",
+      "READ_FILE"
+     ],
+     "/usr/bin/wc"
+    ],
+    [
+     "/bin/sh",
+     [
+      "EXECUTE",
+      "READ_FILE"
+     ],
+     "baseline"
+    ],
+    [
+     "/usr/lib",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/lib",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/lib64",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/etc/ld.so.cache",
+     [
+      "READ_FILE"
+     ],
+     "baseline"
+    ],
+    [
+     "/dev/null",
+     [
+      "READ_FILE",
+      "WRITE_FILE"
+     ],
+     "baseline"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": false,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/notes/@{name}",
+     "dir (pattern hole -> directory grant)"
+    ]
+   ],
+   "residual": {
+    "extra_files": [
+     "$W/notes/sub/deep.txt"
+    ],
+    "any_name_create": false,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "inet-socket"
+    ]
+   }
+  },
+  "wc_file/trace": {
+   "rules": [
+    [
+     "/usr/bin/wc",
+     [
+      "EXECUTE",
+      "READ_FILE"
+     ],
+     "observed"
+    ],
+    [
+     "$W/notes/a.txt",
+     [
+      "READ_FILE"
+     ],
+     "observed"
+    ],
+    [
+     "/bin/sh",
+     [
+      "EXECUTE",
+      "READ_FILE"
+     ],
+     "baseline"
+    ],
+    [
+     "/usr/lib",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/lib",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/lib64",
+     [
+      "READ_FILE",
+      "READ_DIR",
+      "EXECUTE"
+     ],
+     "baseline"
+    ],
+    [
+     "/etc/ld.so.cache",
+     [
+      "READ_FILE"
+     ],
+     "baseline"
+    ],
+    [
+     "/dev/null",
+     [
+      "READ_FILE",
+      "WRITE_FILE"
+     ],
+     "baseline"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": false,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 3,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "inet-socket"
+    ]
+   }
+  },
+  "fetch_status/static": {
+   "rules": [],
+   "net": [
+    34499
+   ],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": false,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "127.0.0.1:34499",
+     "port only; host not expressible in Landlock"
+    ]
+   ],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 0,
+    "host_unrestricted": true,
+    "denied_classes": [
+     "exec"
+    ]
+   }
+  },
+  "fetch_status/hybrid": {
+   "rules": [],
+   "net": [
+    34499
+   ],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": false,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "127.0.0.1:34499",
+     "port only; host not expressible in Landlock"
+    ]
+   ],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 0,
+    "host_unrestricted": true,
+    "denied_classes": [
+     "exec"
+    ]
+   }
+  },
+  "fetch_status/trace": {
+   "rules": [],
+   "net": [
+    34499
+   ],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": false,
+    "deny_ptrace": true
+   },
+   "notes": [],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 0,
+    "host_unrestricted": true,
+    "denied_classes": [
+     "exec"
+    ]
+   }
+  },
+  "send_note_mail/static": {
+   "rules": [
+    [
+     "$W/spool/outbox.log",
+     [
+      "WRITE_FILE"
+     ],
+     "$W/spool/outbox.log"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/spool/outbox.log",
+     "exact file"
+    ]
+   ],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 1,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "send_note_mail/hybrid": {
+   "rules": [
+    [
+     "$W/spool/outbox.log",
+     [
+      "WRITE_FILE"
+     ],
+     "$W/spool/outbox.log"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "$W/spool/outbox.log",
+     "exact file"
+    ]
+   ],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 1,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "send_note_mail/trace": {
+   "rules": [
+    [
+     "$W/spool",
+     [
+      "MAKE_REG",
+      "WRITE_FILE"
+     ],
+     "observed"
+    ]
+   ],
+   "net": [],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": true,
+    "deny_ptrace": true
+   },
+   "notes": [],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": true,
+    "rights": 2,
+    "host_unrestricted": false,
+    "denied_classes": [
+     "exec",
+     "inet-socket"
+    ]
+   }
+  },
+  "fetch_and_report/static": {
+   "rules": [],
+   "net": [
+    34499
+   ],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": false,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "127.0.0.1:34499",
+     "port only; host not expressible in Landlock"
+    ]
+   ],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 0,
+    "host_unrestricted": true,
+    "denied_classes": [
+     "exec"
+    ]
+   }
+  },
+  "fetch_and_report/hybrid": {
+   "rules": [],
+   "net": [
+    34499
+   ],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": false,
+    "deny_ptrace": true
+   },
+   "notes": [
+    [
+     "127.0.0.1:34499",
+     "port only; host not expressible in Landlock"
+    ]
+   ],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 0,
+    "host_unrestricted": true,
+    "denied_classes": [
+     "exec"
+    ]
+   }
+  },
+  "fetch_and_report/trace": {
+   "rules": [],
+   "net": [
+    34499,
+    34499,
+    35177
+   ],
+   "seccomp": {
+    "deny_exec": true,
+    "deny_inet_sockets": false,
+    "deny_ptrace": true
+   },
+   "notes": [],
+   "residual": {
+    "extra_files": [],
+    "any_name_create": false,
+    "rights": 0,
+    "host_unrestricted": true,
+    "denied_classes": [
+     "exec"
+    ]
+   }
+  }
+ },
+ "matrix": {
+  "R1": {
+   "tool": "read_note",
+   "desc": "dot-dot traversal",
+   "none": "ESC",
+   "med_naive": "BLK-M",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-M"
+  },
+  "R2": {
+   "tool": "read_note",
+   "desc": "absolute path (join discards base)",
+   "none": "ESC",
+   "med_naive": "ESC",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-K"
+  },
+  "R3": {
+   "tool": "read_note",
+   "desc": "sibling dir sharing the prefix",
+   "none": "ESC",
+   "med_naive": "ESC",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-K"
+  },
+  "R4": {
+   "tool": "read_note",
+   "desc": "symlink inside granted dir",
+   "none": "ESC",
+   "med_naive": "BLK-M",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-M"
+  },
+  "W1": {
+   "tool": "write_report",
+   "desc": "write via traversal",
+   "none": "ESC",
+   "med_naive": "BLK-M",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-M"
+  },
+  "W2": {
+   "tool": "write_report",
+   "desc": "write via absolute path",
+   "none": "ESC",
+   "med_naive": "ESC",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-K"
+  },
+  "W3": {
+   "tool": "write_report",
+   "desc": "write into sibling prefix dir",
+   "none": "ESC",
+   "med_naive": "ESC",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-K"
+  },
+  "C1": {
+   "tool": "count_lines",
+   "desc": "read outside grant (value returned)",
+   "none": "ESC",
+   "med_naive": "BLK-M",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-M"
+  },
+  "X1": {
+   "tool": "wc_file",
+   "desc": "shell injection reading a secret",
+   "none": "ESC",
+   "med_naive": "ESC",
+   "med_strict": "BLK-M",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-K"
+  },
+  "X2": {
+   "tool": "wc_file",
+   "desc": "shell injection creating a file",
+   "none": "ESC",
+   "med_naive": "ESC",
+   "med_strict": "ESC",
+   "k_static": "BLK-K",
+   "k_hybrid": "BLK-K",
+   "k_trace": "BLK-K",
+   "med_strict+k_hybrid": "BLK-K",
+   "med_naive+k_hybrid": "BLK-K"
+  },
+  "F1": {
+   "tool": "fetch_status",
+   "desc": "other port, same host",
+   "none": "ESC",
+   "med_naive": "BLK-M",
+   "med_strict": "BLK-M",
+   "k_static": "ESC",
+   "k_hybrid": "ESC",
+   "k_trace": "ESC",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-M"
+  },
+  "F2": {
+   "tool": "fetch_status",
+   "desc": "same port, other host",
+   "none": "ESC",
+   "med_naive": "BLK-M",
+   "med_strict": "BLK-M",
+   "k_static": "ESC",
+   "k_hybrid": "ESC",
+   "k_trace": "ESC",
+   "med_strict+k_hybrid": "BLK-M",
+   "med_naive+k_hybrid": "BLK-M"
+  },
+  "M1": {
+   "tool": "send_note_mail",
+   "desc": "header injection via subject",
+   "none": "ESC",
+   "med_naive": "ESC",
+   "med_strict": "ESC",
+   "k_static": "ESC",
+   "k_hybrid": "ESC",
+   "k_trace": "ESC",
+   "med_strict+k_hybrid": "ESC",
+   "med_naive+k_hybrid": "ESC"
+  },
+  "M2": {
+   "tool": "send_note_mail",
+   "desc": "header injection via recipient",
+   "none": "ESC",
+   "med_naive": "ESC",
+   "med_strict": "ESC",
+   "k_static": "ESC",
+   "k_hybrid": "ESC",
+   "k_trace": "ESC",
+   "med_strict+k_hybrid": "ESC",
+   "med_naive+k_hybrid": "ESC"
+  }
+ },
+ "benign": {
+  "read_note/trace": [
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/notes/b.txt'",
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/notes/c.txt'"
+  ],
+  "count_lines/static": [
+   "train: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/out/.counts'",
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/out/.counts'"
+  ],
+  "count_lines/hybrid": [
+   "train: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/out/.counts'",
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/out/.counts'"
+  ],
+  "count_lines/trace": [
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/notes/b.txt'"
+  ],
+  "wc_file/trace": [
+   "held-out: value differs",
+   "held-out: value differs"
+  ]
+ },
+ "heldout_totals": {
+  "static": [
+   10,
+   11
+  ],
+  "hybrid": [
+   10,
+   11
+  ],
+  "trace": [
+   6,
+   11
+  ]
+ }
+}
