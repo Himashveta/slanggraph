@@ -4,7 +4,7 @@ fs.realpath (read, existing path), mail.domain, sql.table_ref are built into the
 framework. These four are generated-on-demand extensions:
 
   fs.parent_realpath        write target that may not exist yet (V1: bound string is the path)
-  fs.joined_realpath        read target, pattern "A|B" reproduces the tool's own join
+  fs.joined_realpath        read target, pattern "A|B[|C...]" reproduces the tool's own join
   fs.joined_parent_realpath write target, same delimiter trick
   net.origin                URL -> scheme://host:port, http(s) only
 """
@@ -43,12 +43,15 @@ def _write_target(raw: str) -> NormalizedObject:
 
 
 def _split_join(raw: str):
-    if raw.count("|") != 1:
-        raise ValueError("expected exactly one '|' separating the two operands")
-    left, right = raw.split("|")
-    if not left or not right:
-        raise ValueError("both operands must be non-empty")
-    return str(Path(left) / right)  # same semantics as os.path.join and pathlib
+    parts = raw.split("|")
+    if len(parts) < 2:
+        raise ValueError("expected '|' separating the joined operands")
+    if not all(parts):
+        raise ValueError("every operand must be non-empty")
+    out = Path(parts[0])
+    for p in parts[1:]:
+        out = out / p                  # same semantics as os.path.join and pathlib: absolute resets
+    return str(out)
 
 
 def parent_realpath(raw: str) -> NormalizedObject:

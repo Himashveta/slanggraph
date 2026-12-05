@@ -1,0 +1,1 @@
+{"action":"slangGraph::Action::\"fs::read\"","context":{"requirement":"need","tool":{"__entity":{"id":"count_lines","type":"slangGraph::Tool"}}},"principal":"slangGraph::User::\"bob\"","resource":"slangGraph::FsPath::\"8df0fa676e1ce13677de862586b7c84cd03b5b189f2221e27660ab7acecffdb7\""}

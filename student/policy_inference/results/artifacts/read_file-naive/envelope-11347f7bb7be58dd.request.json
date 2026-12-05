@@ -1,1 +1,0 @@
-{"action":"slangGraph::Action::\"fs::read\"","context":{"requirement":"need","tool":{"__entity":{"id":"read_file","type":"slangGraph::Tool"}}},"principal":"slangGraph::User::\"bob\"","resource":"slangGraph::FsPath::\"9b132c83665ab57be004f80851a80760154aafbee773f759ecc224644992cfed\""}

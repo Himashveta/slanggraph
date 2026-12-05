@@ -10,7 +10,7 @@ CLASS_TABLE = {
     "mail":     ("send",                      "recipient", "mail.domain",               "domain", "broker"),
     "db":       ("select insert update delete", "table",   "sql.table_ref",             "schema", "broker"),
     "exec":     ("run",                       "program",   "identity",                  "",       "kernel"),
-    "net":      ("get",                       "origin",    "net.origin",                "",       "broker"),
+    "net":      ("get connect",               "origin",    "net.origin",                "",       "broker"),
     "chat":     ("post",                      "channel",   "identity",                  "",       "broker"),
     "delegate": ("spawn",                     "toolset",   "identity",                  "",       "framework"),
 }

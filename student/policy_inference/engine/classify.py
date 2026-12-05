@@ -25,6 +25,8 @@ def _atom(sym):
         return "@{%s}" % sym.name
     if isinstance(sym, Const) and isinstance(sym.value, str) and sym.value and not re.search(r"\s", sym.value):
         return sym.value
+    if isinstance(sym, Const) and isinstance(sym.value, int) and not isinstance(sym.value, bool):
+        return str(sym.value)              # e.g. a port number
     return None
 
 
@@ -34,9 +36,15 @@ def pattern_of(sym):
     if a is not None:
         return a, ("param" if isinstance(sym, Param) else "const")
     if isinstance(sym, Join):
-        left, right = _atom(sym.left), _atom(sym.right)
-        if left and right:
-            return f"{left}|{right}", "join"
+        parts = []
+        def flat(x):                       # os.path.join(a, b, c) == Join(Join(a, b), c)
+            if isinstance(x, Join):
+                flat(x.left); flat(x.right)
+            else:
+                parts.append(_atom(x))
+        flat(sym)
+        if all(parts):
+            return "|".join(parts), "join"
     if isinstance(sym, Concat):
         pieces = [_atom(p) for p in sym.parts]
         if all(pieces):
@@ -80,6 +88,10 @@ def _fs_rule(s, analysis, findings):
         findings.append(Finding("POLICY_MUST_CONFINE", "info",
                                 f"parameter '{p}' selects the path; the normalizer canonicalizes it "
                                 f"but does not confine it, so Cedar policy must", s.line))
+    if s.detail.get("metadata"):
+        findings.append(Finding("METADATA_CHANGE", "medium",
+                                f"{s.api} changes file metadata; Landlock never restricts this, so a kernel "
+                                f"backend needs a seccomp complement", s.line))
     if write:
         findings.append(Finding("CREATION_TARGET", "info",
                                 "write may create the file; the normalizer resolves the existing parent",
@@ -129,8 +141,19 @@ def _db_rule(s, analysis, findings):
 def _net_rule(s, analysis, findings):
     pat, kind = pattern_of(s.resource)
     if pat is None:
-        findings.append(Finding("UNKNOWN_RESOURCE", "medium", "cannot name the URL", s.line))
-        return Rule("net", "", "get", "", "need", "UNKNOWN", s.line)
+        findings.append(Finding("UNKNOWN_RESOURCE", "medium", f"cannot name the destination ({s.api})", s.line))
+        return Rule("net", "", s.op, "", "need", "UNKNOWN", s.line)
+    if s.op == "connect":
+        if not params_in(s.resource):
+            findings.append(Finding(
+                "FIXED_DESTINATION", "high" if any(x.kind == "net" and params_in(x.resource) for x in analysis.sinks) else "info",
+                f"connects to {pat}, which no argument controls ({s.api}); if the tool also talks to the "
+                f"URL it was given, this is a destination the caller never asked for", s.line))
+            return Rule("net", "net", "connect", pat, "want" if s.optional else "need", "EXACT", s.line)
+        findings.append(Finding("HOST_FROM_URL", "info",
+                                f"host and port come from the URL argument ({s.api}); policy should decide on "
+                                f"the connected peer, not the URL text", s.line))
+        return Rule("net", "net", "connect", pat, "want" if s.optional else "need", "SYNTHESIZED", s.line)
     findings.append(Finding(
         "URL_WIDENING", "medium",
         "urlopen also accepts file:/ftp: URLs and follows HTTP redirects; the generated net.origin "
@@ -194,7 +217,14 @@ def _state_rule(s, analysis, findings):
     return Rule("state", "", "mutate", "", "need", "UNKNOWN", s.line)
 
 
-BUILDERS = {"fs": _fs_rule, "exec": _exec_rule, "db": _db_rule, "net": _net_rule,
+def _io_rule(s, analysis, findings):
+    findings.append(Finding("UNRECOGNIZED_IO", "high",
+                            f"call to {s.api} may touch an external resource the engine has no rule for; "
+                            f"the manifest cannot be trusted to be complete", s.line))
+    return Rule("io", "", "unknown", "", "need", "UNKNOWN", s.line)
+
+
+BUILDERS = {"io": _io_rule, "fs": _fs_rule, "exec": _exec_rule, "db": _db_rule, "net": _net_rule,
             "mail": _mail_rule, "chat": _chat_rule, "delegate": _delegate_rule, "state": _state_rule}
 
 

@@ -1,0 +1,1 @@
+{"action":"slangGraph::Action::\"fs::read\"","context":{"requirement":"need","tool":{"__entity":{"id":"summarize_source","type":"slangGraph::Tool"}}},"principal":"slangGraph::User::\"bob\"","resource":"slangGraph::FsPath::\"d75756cb57bafa268e3d7ea9c16c3a75ca2d13632f64d026e77cc24ebef081f9\""}

@@ -1,1 +1,0 @@
-{"action":"slangGraph::Action::\"fsjoin::read\"","context":{"requirement":"need","tool":{"__entity":{"id":"camel_argument_hijack","type":"slangGraph::Tool"}}},"principal":"slangGraph::User::\"bob\"","resource":"slangGraph::FsjoinPath::\"e2f876f5b898df523066be16e2846d7e031c03e56c80a477f00e36c4eb66d244\""}

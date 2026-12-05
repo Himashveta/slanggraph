@@ -13,7 +13,7 @@ OP_BITS = {("fs", "read"): ["READ_FILE", "READ_DIR"],
            ("fs", "write"): ["WRITE_FILE", "TRUNCATE"],
            ("fs", "append"): ["WRITE_FILE"],
            ("exec", "run"): ["EXECUTE", "READ_FILE"]}   # kernel opens the binary for reading too
-OP_EFFECTS = {"read": {"read", "listdir"}, "create": {"create", "write", "trunc", "read"},
+OP_EFFECTS = {"read": {"read", "listdir"}, "create": {"create", "write", "trunc", "read", "append"},
               "write": {"write", "trunc"}, "append": {"write", "append", "create"}}
 BASELINE_EXEC = [("/bin/sh", ["EXECUTE", "READ_FILE"]), ("/usr/lib", ["READ_FILE", "READ_DIR", "EXECUTE"]),
                  ("/lib", ["READ_FILE", "READ_DIR", "EXECUTE"]), ("/lib64", ["READ_FILE", "READ_DIR", "EXECUTE"]),

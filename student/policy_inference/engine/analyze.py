@@ -27,6 +27,24 @@ SUBPROCESS_FUNCS = {"run", "call", "check_call", "check_output", "Popen"}
 MUTATORS = {"append", "add", "extend", "put", "update", "insert"}
 SWALLOWED = {"OSError", "IOError", "Exception", "BaseException", "PermissionError",
              "FileNotFoundError"}
+# os/shutil calls that touch files: name -> list of (argument index, op)
+OS_FS = {"remove": [(0, "write")], "unlink": [(0, "write")], "rmdir": [(0, "write")],
+         "rename": [(0, "write"), (1, "write")], "replace": [(0, "write"), (1, "write")],
+         "truncate": [(0, "write")], "chmod": [(0, "write")], "chown": [(0, "write")],
+         "utime": [(0, "write")], "mkdir": [(0, "write")], "makedirs": [(0, "write")],
+         "listdir": [(0, "read")], "scandir": [(0, "read")]}
+SHUTIL_FS = {"copy": [(0, "read"), (1, "write")], "copy2": [(0, "read"), (1, "write")],
+             "copyfile": [(0, "read"), (1, "write")], "move": [(0, "write"), (1, "write")],
+             "rmtree": [(0, "write")]}
+METADATA = {"chmod", "chown", "utime"}
+# module roots whose calls can have side effects; a call under one of these that no rule above
+# recognises must not silently disappear from the manifest
+IO_ROOTS = {"socket", "http", "requests", "httpx", "aiohttp", "urllib", "smtplib", "sqlite3", "ftplib",
+            "telnetlib", "paramiko", "shutil", "os", "subprocess", "asyncio"}
+PURE = ("os.path.", "os.environ", "os.getenv", "os.getcwd", "os.fspath", "os.sep", "urllib.parse.",
+        "shutil.which", "os.getpid", "os.cpu_count", "os.urandom",
+        # descriptor operations act on a resource already named by the os.open/socket sink that made the fd
+        "os.read", "os.write", "os.close", "os.fstat", "os.lseek", "os.fsync", "os.pread", "os.pwrite")
 
 
 @dataclass
@@ -41,11 +59,64 @@ class Ctx:
         return Ctx(self.optional, self.guards + extra)
 
 
+def _env_read(node):
+    """'${VAR}' if node reads an environment variable (os.environ[...], .get, os.getenv), else None."""
+    while isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("int", "str", "float") \
+            and len(node.args) == 1:
+        node = node.args[0]
+    if isinstance(node, ast.Subscript) and ast.unparse(node.value) == "os.environ" \
+            and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
+        return "${%s}" % node.slice.value
+    if isinstance(node, ast.Call) and ast.unparse(node.func) in ("os.environ.get", "os.getenv") and node.args \
+            and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+        return "${%s}" % node.args[0].value
+    return None
+
+
+def module_aliases(tree):
+    out = {}
+    for n in tree.body:
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                if a.asname: out[a.asname] = a.name
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            for a in n.names:
+                out[a.asname or a.name] = f"{n.module}.{a.name}"
+    return out
+
+
+def module_context(tree):
+    """Config helpers (zero-argument functions that return an environment variable) and the
+    module's functions, so calls one level deep can be followed."""
+    helpers, funcs = {}, {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            funcs[node.name] = node
+            body = [b for b in node.body if not (isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant))]
+            if not node.args.args and len(body) == 1 and isinstance(body[0], ast.Return) and body[0].value is not None:
+                var = _env_read(body[0].value)
+                if var:
+                    helpers[node.name] = var
+    helpers["__aliases__"] = module_aliases(tree)
+    return helpers, funcs
+
+
 class FunctionAnalyzer:
-    def __init__(self, func: ast.FunctionDef, path: str):
+    def __init__(self, func: ast.FunctionDef, path: str, module=None, depth: int = 0, via: str = ""):
         self.func = func
         self.path = path
+        self.helpers, self.funcs = module or ({}, {})
+        self.helpers = dict(self.helpers); self.mod_aliases = self.helpers.pop("__aliases__", {})
+        self.depth, self.via = depth, via
         self.sinks: list = []
+        self.aliases = dict(self.mod_aliases)
+        for n in ast.walk(func):
+            if isinstance(n, ast.Import):
+                for a in n.names:
+                    if a.asname: self.aliases[a.asname] = a.name
+            elif isinstance(n, ast.ImportFrom) and n.module:
+                for a in n.names:
+                    self.aliases[a.asname or a.name] = f"{n.module}.{a.name}"
         self.annot = {}
         self.params = []
         for a in func.args.args + func.args.kwonlyargs:
@@ -74,6 +145,9 @@ class FunctionAnalyzer:
         if isinstance(node, ast.Attribute):
             inner = self.eval(node.value, env)
             return Attr(inner, node.attr) if params_in(inner) else Opaque(ast.unparse(node))
+        var = _env_read(node)
+        if var:
+            return Const(var)
         if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant) \
                 and isinstance(node.slice.value, str):
             inner = self.eval(node.value, env)
@@ -87,6 +161,15 @@ class FunctionAnalyzer:
         f = node.func
         name = f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else "")
         dotted = ast.unparse(f)
+        var = _env_read(node)
+        if var:
+            return Const(var)
+        if isinstance(f, ast.Name) and f.id in self.helpers and not node.args:
+            return Const(self.helpers[f.id])                    # config helper -> manifest constant
+        if name in ("int", "float") and len(node.args) == 1:
+            return self.eval(node.args[0], env)
+        if name in ("urlparse", "urlsplit") and node.args:     # u.hostname / u.port stay tied to the URL
+            return self.eval(node.args[0], env)
         if name in ("Path", "PurePath", "PurePosixPath", "PosixPath") and node.args:
             syms = [self.eval(a, env) for a in node.args]
             acc = syms[0]
@@ -109,9 +192,14 @@ class FunctionAnalyzer:
                 return DictGet(inner, node.args[0].value, default)
         return Opaque(ast.unparse(node))
 
+    def resolve(self, dotted):
+        head, _, rest = dotted.partition(".")
+        full = self.aliases.get(head, head)
+        return f"{full}.{rest}" if rest else full
+
     # ----------------------------------------------------------------- sinks
     def add(self, kind, op, resource, node, api, ctx, **detail):
-        self.sinks.append(Sink(kind, op, resource, node.lineno, api,
+        self.sinks.append(Sink(kind, op, resource, node.lineno, self.via + api,
                                ctx.optional, ctx.guards, detail))
 
     def match(self, call, env, ctx):
@@ -125,7 +213,7 @@ class FunctionAnalyzer:
             self.add("net", "get", self.eval(call.args[0], env), call, "urlopen", ctx)
             return
         if isinstance(f, ast.Attribute):
-            recv_text = ast.unparse(f.value)
+            recv_text = self.resolve(ast.unparse(f.value))
             if recv_text == "os" and f.attr == "open" and call.args:
                 flags = {n.attr if isinstance(n, ast.Attribute) else n.id
                          for n in ast.walk(call.args[1]) if isinstance(n, (ast.Attribute, ast.Name))} \
@@ -162,6 +250,48 @@ class FunctionAnalyzer:
             # mutation of module-level state (e.g. OUTBOX.append(...))
             if f.attr in MUTATORS and isinstance(f.value, ast.Name) and f.value.id not in env:
                 self.add("state", "mutate", Opaque(f.value.id), call, f"{f.value.id}.{f.attr}", ctx)
+                return
+            dotted = self.resolve(ast.unparse(f))
+            if dotted.endswith(("HTTPConnection", "HTTPSConnection")) and call.args:
+                host = self.eval(call.args[0], env)
+                if isinstance(host, Attr) and host.name in ("hostname", "netloc"):
+                    self.add("net", "connect", host.source, call, dotted, ctx, from_url=True)
+                else:
+                    port = self.eval(call.args[1], env) if len(call.args) > 1 else Const("80")
+                    self.add("net", "connect", Concat((host, Const(":"), port)), call, dotted, ctx)
+                return
+            if dotted in ("socket.create_connection",) and call.args:
+                a = call.args[0]
+                res = (Concat((self.eval(a.elts[0], env), Const(":"), self.eval(a.elts[1], env)))
+                       if isinstance(a, ast.Tuple) and len(a.elts) == 2 else self.eval(a, env))
+                self.add("net", "connect", res, call, dotted, ctx)
+                return
+            if recv_text == "os" and f.attr in ("system", "popen") and call.args:
+                self.add("exec", "run", self.eval(call.args[0], env), call, dotted, ctx, shell=True)
+                return
+            table = OS_FS if recv_text == "os" else SHUTIL_FS if recv_text == "shutil" else {}
+            if f.attr in table:
+                for idx, op in table[f.attr]:
+                    if len(call.args) > idx:
+                        self.add("fs", op, self.eval(call.args[idx], env), call, dotted, ctx,
+                                 metadata=f.attr in METADATA)
+                return
+            root = dotted.split(".")[0]
+            if root in IO_ROOTS and not dotted.startswith(PURE) and "(" not in dotted:
+                self.add("io", "unknown", Opaque(dotted), call, dotted, ctx)
+                return
+        # a call to another function of the same module: follow it one level, binding its parameters
+        if isinstance(f, ast.Name) and f.id in self.funcs and f.id not in self.helpers \
+                and f.id != self.func.name and self.depth < 2:
+            callee = self.funcs[f.id]
+            names = [a.arg for a in callee.args.args]
+            bound = {n: self.eval(v, env) for n, v in zip(names, call.args)}
+            bound.update({k.arg: self.eval(k.value, env) for k in call.keywords if k.arg in names})
+            sub = FunctionAnalyzer(callee, self.path, (self.helpers, self.funcs), self.depth + 1,
+                                   f"{self.via}{f.id}() -> ")
+            sub_env = {n: bound.get(n, Opaque(n)) for n in names}
+            sub.visit(callee.body, sub_env, ctx)
+            self.sinks.extend(sub.sinks)
 
     def _const_arg(self, call, index, kw, default):
         if len(call.args) > index and isinstance(call.args[index], ast.Constant):
@@ -246,6 +376,17 @@ class FunctionAnalyzer:
                     if isinstance(item.optional_vars, ast.Name):
                         env[item.optional_vars.id] = self.eval(item.context_expr, env)
                 self.visit(st.body, env, ctx)
+            elif isinstance(st, ast.For) and isinstance(st.iter, (ast.Tuple, ast.List)) and 0 < len(st.iter.elts) <= 8 \
+                    and all(isinstance(e, (ast.Tuple, ast.Constant)) for e in st.iter.elts):
+                for elt in st.iter.elts:                  # literal iteration space: bind each element
+                    e2 = dict(env)
+                    if isinstance(st.target, ast.Tuple) and isinstance(elt, ast.Tuple) and len(elt.elts) == len(st.target.elts):
+                        for t, v in zip(st.target.elts, elt.elts):
+                            if isinstance(t, ast.Name): e2[t.id] = self.eval(v, env)
+                    elif isinstance(st.target, ast.Name):
+                        e2[st.target.id] = self.eval(elt, env)
+                    self.visit(st.body, e2, ctx)
+                self.visit(st.orelse, dict(env), ctx)
             elif isinstance(st, (ast.For, ast.While)):
                 self.scan(getattr(st, "iter", None) or getattr(st, "test", None), env, ctx)
                 self.visit(st.body, dict(env), ctx)
@@ -286,10 +427,11 @@ class FunctionAnalyzer:
 def analyze_file(path: str, names=None) -> dict:
     """Analyze the named top-level functions of a Python file (all if names is None)."""
     tree = ast.parse(open(path, encoding="utf-8").read(), filename=path)
+    module = module_context(tree)
     out = {}
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and (not names or node.name in names):
-            out[node.name] = FunctionAnalyzer(node, path).run()
+            out[node.name] = FunctionAnalyzer(node, path, module).run()
     return out
 
 

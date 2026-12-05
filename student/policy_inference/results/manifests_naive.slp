@@ -18,7 +18,7 @@ class db { operations select insert update delete
   normalizer sql.table_ref
   attrs schema
   enforced_by broker }
-class net { operations get
+class net { operations get connect
   object origin
   normalizer net.origin
   attrs 

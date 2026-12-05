@@ -1,0 +1,1 @@
+{"action":"slangGraph::Action::\"fscreate::write\"","context":{"requirement":"need","tool":{"__entity":{"id":"write_file","type":"slangGraph::Tool"}}},"principal":"slangGraph::User::\"bob\"","resource":"slangGraph::FscreatePath::\"28b908e11364ea22308bc22901901c2a37ffa410801c1af8bb17a724be3acd60\""}

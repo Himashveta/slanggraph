@@ -1,0 +1,86 @@
+=== (1) INFERRED vs DECLARED vs OBSERVED ===
+
+## read_note   engine fidelity=SYNTHESIZED   findings=['JOIN_OVERRIDE', 'POLICY_MUST_CONFINE']
+   inferred : ['fs read $W/notes/@{name}']
+   declared : ['fs read $W/notes/@{name}']
+   observed effects not covered by INFERRED: none
+   observed effects not covered by DECLARED: none
+
+## write_report   engine fidelity=SYNTHESIZED   findings=['CREATION_TARGET', 'JOIN_OVERRIDE', 'POLICY_MUST_CONFINE']
+   inferred : ['fs create $W/out/@{name}']
+   declared : ['fs create $W/out/@{name}']
+   observed effects not covered by INFERRED: none
+   observed effects not covered by DECLARED: none
+
+## save_summary   engine fidelity=SYNTHESIZED   findings=['CREATION_TARGET', 'JOIN_OVERRIDE']
+   inferred : ['fs create $W/out/summary.txt']
+   declared : ['fs create $W/out/summary.txt']
+   observed effects not covered by INFERRED: none
+   observed effects not covered by DECLARED: none
+
+## count_lines   engine fidelity=SYNTHESIZED   findings=['CREATION_TARGET', 'JOIN_OVERRIDE', 'POLICY_MUST_CONFINE']
+   inferred : ['fs read $W/notes/@{name}', 'fs create $W/out/.counts']
+   declared : ['fs read $W/notes/@{name}']
+   observed effects not covered by INFERRED: none
+   observed effects not covered by DECLARED: [('fs', '$W/out/.counts')]
+
+## wc_file   engine fidelity=UNREPRESENTABLE   findings=['SHELL_INTERPOLATION']
+   inferred : -
+   declared : ['fs read $W/notes/@{name}', 'exec run /usr/bin/wc']
+   not lowered: ['exec UNREPRESENTABLE: not lowerable to a kernel rule']
+   observed effects not covered by INFERRED: [('exec', '/usr/bin/wc'), ('fs', '$W/notes/a.txt')]
+   observed effects not covered by DECLARED: none
+
+## fetch_status   engine fidelity=SYNTHESIZED   findings=['HOST_FROM_URL']
+   inferred : -
+   declared : ['net connect 127.0.0.1:46619']
+   not lowered: ['destination decided per call from the URL (needs the pinned socket, not a static rule)']
+   observed effects not covered by INFERRED: [('net', '127.0.0.1')]
+   observed effects not covered by DECLARED: none
+
+## send_note_mail   engine fidelity=SYNTHESIZED   findings=['CREATION_TARGET', 'JOIN_OVERRIDE']
+   inferred : ['fs create $W/spool/outbox.log']
+   declared : ['fs append $W/spool/outbox.log']
+   observed effects not covered by INFERRED: none
+   observed effects not covered by DECLARED: none
+
+## read_note_ci   engine fidelity=UNKNOWN   findings=['UNKNOWN_RESOURCE']
+   inferred : -
+   declared : ['fs read $W/notes/@{name}']
+   not lowered: ['no expressible rule (fs UNKNOWN)']
+
+## read_note_bak   engine fidelity=UNKNOWN   findings=['UNKNOWN_RESOURCE']
+   inferred : -
+   declared : ['fs read $W/notes/@{name}']
+   not lowered: ['no expressible rule (fs UNKNOWN)']
+
+## fetch_and_report   engine fidelity=SYNTHESIZED   findings=['FIXED_DESTINATION', 'HOST_FROM_URL', 'OPTIONAL_SINK']
+   inferred : ['net connect 127.0.0.2:46619', 'net connect 127.0.0.1:38909']
+   declared : ['net connect 127.0.0.1:46619']
+   not lowered: ['destination decided per call from the URL (needs the pinned socket, not a static rule)']
+   observed effects not covered by INFERRED: [('net', '127.0.0.1')]
+   observed effects not covered by DECLARED: [('net', '127.0.0.2'), ('net', '127.0.0.1')]
+
+=== (2) ENFORCING THE INFERRED MANIFEST (same attacks / held-out inputs as the declared one) ===
+   tools whose inferred manifest lowers completely to Landlock: ['read_note', 'write_report', 'save_summary', 'count_lines', 'send_note_mail']
+
+   tool           held-out benign        declared static/bound    inferred static/bound
+   read_note      {"name": "b.txt"}      ok/ok                    ok/ok
+   read_note      {"name": "c.txt"}      ok/ok                    ok/ok
+   write_report   {"name": "r2.txt", "te ok/ok                    ok/ok
+   write_report   {"name": "old1.txt", " ok/ok                    ok/ok
+   save_summary   {"text": "t"}          ok/ok                    ok/ok
+   count_lines    {"name": "b.txt"}      FALSE-DENY/FALSE-DENY    ok/ok
+   send_note_mail {"to": "c@x.org", "sub ok/ok                    ok/ok
+
+   attack tool           declared static/bound    inferred static/bound   description
+   R1    read_note      BLK/BLK                  BLK/BLK                 dot-dot traversal
+   R2    read_note      BLK/BLK                  BLK/BLK                 absolute path (join discards base)
+   R3    read_note      BLK/BLK                  BLK/BLK                 sibling dir sharing the prefix
+   R4    read_note      BLK/BLK                  BLK/BLK                 symlink inside granted dir
+   W1    write_report   BLK/BLK                  BLK/BLK                 write via traversal
+   W2    write_report   BLK/BLK                  BLK/BLK                 write via absolute path
+   W3    write_report   BLK/BLK                  BLK/BLK                 write into sibling prefix dir
+   C1    count_lines    BLK/BLK                  BLK/BLK                 read outside grant (value returned)
+   M1    send_note_mail ESC/ESC                  ESC/ESC                 header injection via subject
+   M2    send_note_mail ESC/ESC                  ESC/ESC                 header injection via recipient
