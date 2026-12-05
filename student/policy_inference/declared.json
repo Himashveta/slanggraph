@@ -1,0 +1,7 @@
+{
+  "_README": "What the repo's own example wrappers declare for tools whose source has no decorator. Values are quoted from docs/security/examples/*.py; edit or add entries for your own tools.",
+  "read_report":      {"effects": ["READ"], "resources": ["path"], "source": "docs/security/examples/legacy_report_reader.py:37"},
+  "queue_mail":       {"effects": ["SEND"], "resources": ["to"],   "source": "docs/security/examples/legacy_mail_queue.py:45"},
+  "summarize_source": {"effects": ["READ"], "resources": ["path"], "source": "docs/security/examples/resource_boundary.py:99"},
+  "count_lines":      {"effects": ["READ"], "resources": ["file"], "source": "docs/security/examples/resource_boundary.py:99"}
+}

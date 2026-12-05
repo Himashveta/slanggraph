@@ -1,0 +1,1 @@
+[{"attrs":{"roles":[]},"parents":[],"uid":{"id":"bob","type":"slangGraph::User"}},{"attrs":{"owner":"application"},"parents":[],"uid":{"id":"camel_argument_hijack","type":"slangGraph::Tool"}},{"attrs":{"selector":"/tmp/oracle_at_6lp9z/base/ok.txt"},"parents":[],"uid":{"id":"360521a4196672cf0fa3888a393817d8b2cc7c1bd16602c21e7858f0c9f094f2","type":"slangGraph::FsPath"}}]

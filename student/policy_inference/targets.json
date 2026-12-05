@@ -1,0 +1,11 @@
+{
+  "targets": [
+    {"file": "docs/security/examples/legacy_tools.py",
+     "tools": ["read_report", "queue_mail"]},
+    {"file": "docs/security/examples/resource_boundary_tools.py",
+     "tools": ["summarize_source", "count_lines"]},
+    {"file": "eval/vulntools/tools.py",
+     "tools": ["read_file", "write_file", "run_shell", "sql_query", "web_fetch", "send_email",
+               "post_to_slack", "delegate_to_subagent", "camel_argument_hijack"]}
+  ]
+}

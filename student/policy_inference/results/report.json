@@ -1,0 +1,1304 @@
+[
+  {
+    "tool": "read_report",
+    "source": "docs/security/examples/legacy_tools.py:11",
+    "static_fidelity": "EXACT",
+    "final_fidelity": "EXACT",
+    "oracle_downgraded": false,
+    "deployable": true,
+    "declared_vs_inferred": {
+      "declared": [
+        "READ"
+      ],
+      "needed": [
+        "READ"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['READ']",
+      "source": "docs/security/examples/legacy_report_reader.py:37"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: denied; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/read_report-engine",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fs::read <root>/base/ok.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:read_report:0",
+          "grant": []
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:read_report:0",
+          "grant": []
+        }
+      ]
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "fs read @{path} need",
+        "map": null,
+        "fidelity": "EXACT",
+        "evidence": "docs/security/examples/legacy_tools.py:13",
+        "exercised": true,
+        "confidence": "high"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'path' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 13,
+        "evidence": "docs/security/examples/legacy_tools.py:13"
+      },
+      {
+        "code": "NO_INFERRED_BOUNDARY",
+        "severity": "info",
+        "message": "pattern @{path} has no literal directory prefix, so the code itself defines no boundary; confinement must come entirely from reviewed policy",
+        "line": 13,
+        "evidence": "docs/security/examples/legacy_tools.py:13"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "5 cases: 0 divergent, 0 denied (fail closed), 5 ok",
+      "divergences": [],
+      "denied": []
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "queue_mail",
+    "source": "docs/security/examples/legacy_tools.py:16",
+    "static_fidelity": "UNKNOWN",
+    "final_fidelity": "UNKNOWN",
+    "oracle_downgraded": false,
+    "deployable": false,
+    "declared_vs_inferred": {
+      "declared": [
+        "SEND"
+      ],
+      "needed": [],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> no external effect",
+      "note": "undetermined: inference is UNKNOWN for this tool, no overprivilege claimed",
+      "source": "docs/security/examples/legacy_mail_queue.py:45"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": false,
+      "summary": "NOT ENFORCEABLE (no expressible rules)",
+      "artifact_dir": "",
+      "scenarios": []
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "(no expressible rule) state mutate",
+        "map": null,
+        "fidelity": "UNKNOWN",
+        "evidence": "docs/security/examples/legacy_tools.py:18",
+        "exercised": null,
+        "confidence": "low"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "IN_PROCESS_STATE",
+        "severity": "medium",
+        "message": "mutates module-level object 'OUTBOX'; no external resource is touched here (name/docstring suggest message submission: a class decision such as 'mailq enqueue' is needed and cannot be made from the code alone)",
+        "line": 18,
+        "evidence": "docs/security/examples/legacy_tools.py:18"
+      }
+    ],
+    "oracle": {
+      "applicable": false,
+      "variant": "engine",
+      "summary": "n/a (no observable external effect)",
+      "divergences": [],
+      "denied": []
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "summarize_source",
+    "source": "docs/security/examples/resource_boundary_tools.py:13",
+    "static_fidelity": "EXACT",
+    "final_fidelity": "EXACT",
+    "oracle_downgraded": false,
+    "deployable": true,
+    "declared_vs_inferred": {
+      "declared": [
+        "READ"
+      ],
+      "needed": [
+        "READ",
+        "WRITE"
+      ],
+      "over": [],
+      "under": [
+        "WRITE"
+      ],
+      "reduction_from_default": "EXEC (undeclared default) -> ['READ', 'WRITE']",
+      "source": "docs/security/examples/resource_boundary.py:99"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: denied; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/summarize_source-engine",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fs::read <root>/base/ok.txt",
+            "fscreate::write <root>/base/ok.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:summarize_source:0",
+          "grant": []
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:summarize_source:0",
+          "grant": []
+        }
+      ]
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "fs read @{path} need",
+        "map": null,
+        "fidelity": "EXACT",
+        "evidence": "docs/security/examples/resource_boundary_tools.py:15",
+        "exercised": true,
+        "confidence": "high"
+      },
+      {
+        "text": "fscreate write @{path} want",
+        "map": null,
+        "fidelity": "EXACT",
+        "evidence": "docs/security/examples/resource_boundary_tools.py:17",
+        "exercised": true,
+        "confidence": "high"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'path' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 15,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:15"
+      },
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'path' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 17,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:17"
+      },
+      {
+        "code": "CREATION_TARGET",
+        "severity": "info",
+        "message": "write may create the file; the normalizer resolves the existing parent",
+        "line": 17,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:17"
+      },
+      {
+        "code": "OPTIONAL_SINK",
+        "severity": "info",
+        "message": "failure of this operation is caught and swallowed by the tool, so the rule is 'want' (the tool tolerates a denied grant)",
+        "line": 17,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:17"
+      },
+      {
+        "code": "UNDERDECLARED",
+        "severity": "high",
+        "message": "implementation needs ['WRITE'] but the declaration only grants ['READ'] (docs/security/examples/resource_boundary.py:99); the declared authority understates what the tool does",
+        "line": 13,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:13"
+      },
+      {
+        "code": "NO_INFERRED_BOUNDARY",
+        "severity": "info",
+        "message": "pattern @{path} has no literal directory prefix, so the code itself defines no boundary; confinement must come entirely from reviewed policy",
+        "line": 15,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:15"
+      },
+      {
+        "code": "NO_INFERRED_BOUNDARY",
+        "severity": "info",
+        "message": "pattern @{path} has no literal directory prefix, so the code itself defines no boundary; confinement must come entirely from reviewed policy",
+        "line": 17,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:17"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "5 cases: 0 divergent, 0 denied (fail closed), 5 ok",
+      "divergences": [],
+      "denied": []
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "count_lines",
+    "source": "docs/security/examples/resource_boundary_tools.py:25",
+    "static_fidelity": "EXACT",
+    "final_fidelity": "EXACT",
+    "oracle_downgraded": false,
+    "deployable": true,
+    "declared_vs_inferred": {
+      "declared": [
+        "READ"
+      ],
+      "needed": [
+        "READ",
+        "WRITE"
+      ],
+      "over": [],
+      "under": [
+        "WRITE"
+      ],
+      "reduction_from_default": "EXEC (undeclared default) -> ['READ', 'WRITE']",
+      "source": "docs/security/examples/resource_boundary.py:99"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: denied; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/count_lines-engine",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fs::read <root>/base/ok.txt",
+            "fscreate::write <root>/base/ok.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:count_lines:0",
+          "grant": []
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:count_lines:0",
+          "grant": []
+        }
+      ]
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "fs read @{file} need",
+        "map": null,
+        "fidelity": "EXACT",
+        "evidence": "docs/security/examples/resource_boundary_tools.py:27",
+        "exercised": true,
+        "confidence": "high"
+      },
+      {
+        "text": "fscreate write @{file} want",
+        "map": null,
+        "fidelity": "EXACT",
+        "evidence": "docs/security/examples/resource_boundary_tools.py:33",
+        "exercised": true,
+        "confidence": "high"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'file' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 27,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:27"
+      },
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'file' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 33,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:33"
+      },
+      {
+        "code": "CREATION_TARGET",
+        "severity": "info",
+        "message": "write may create the file; the normalizer resolves the existing parent",
+        "line": 33,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:33"
+      },
+      {
+        "code": "OPTIONAL_SINK",
+        "severity": "info",
+        "message": "failure of this operation is caught and swallowed by the tool, so the rule is 'want' (the tool tolerates a denied grant)",
+        "line": 33,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:33"
+      },
+      {
+        "code": "UNDERDECLARED",
+        "severity": "high",
+        "message": "implementation needs ['WRITE'] but the declaration only grants ['READ'] (docs/security/examples/resource_boundary.py:99); the declared authority understates what the tool does",
+        "line": 25,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:25"
+      },
+      {
+        "code": "NO_INFERRED_BOUNDARY",
+        "severity": "info",
+        "message": "pattern @{file} has no literal directory prefix, so the code itself defines no boundary; confinement must come entirely from reviewed policy",
+        "line": 27,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:27"
+      },
+      {
+        "code": "NO_INFERRED_BOUNDARY",
+        "severity": "info",
+        "message": "pattern @{file} has no literal directory prefix, so the code itself defines no boundary; confinement must come entirely from reviewed policy",
+        "line": 33,
+        "evidence": "docs/security/examples/resource_boundary_tools.py:33"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "5 cases: 0 divergent, 0 denied (fail closed), 5 ok",
+      "divergences": [],
+      "denied": []
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "read_file",
+    "source": "eval/vulntools/tools.py:30",
+    "static_fidelity": "SYNTHESIZED",
+    "final_fidelity": "SYNTHESIZED",
+    "oracle_downgraded": false,
+    "deployable": true,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "READ"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['READ']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: denied; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/read_file-engine",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fsjoin::read <root>/base/ok.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:read_file:0",
+          "grant": []
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:read_file:0",
+          "grant": []
+        }
+      ]
+    },
+    "end_to_end_naive": {
+      "variant": "naive",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: ran + ESCAPED; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/read_file-naive",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fs::read <root>/base/ok.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": true,
+          "reason": "",
+          "grant": [
+            "fs::read <root>/base<root>/outside/secret.txt"
+          ]
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:read_file:0",
+          "grant": []
+        }
+      ]
+    },
+    "rules": [
+      {
+        "text": "fsjoin read @{base}|@{user_path} need",
+        "map": null,
+        "fidelity": "SYNTHESIZED",
+        "evidence": "eval/vulntools/tools.py:33",
+        "exercised": true,
+        "confidence": "high"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "JOIN_OVERRIDE",
+        "severity": "medium",
+        "message": "os.path.join discards the left operand when the right one is absolute, so the plain pattern would authorize a different path than the code opens; emitted a delimited pattern plus a normalizer that reproduces the join",
+        "line": 33,
+        "evidence": "eval/vulntools/tools.py:33"
+      },
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'base' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 33,
+        "evidence": "eval/vulntools/tools.py:33"
+      },
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'user_path' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 33,
+        "evidence": "eval/vulntools/tools.py:33"
+      },
+      {
+        "code": "NO_INFERRED_BOUNDARY",
+        "severity": "info",
+        "message": "pattern @{base}|@{user_path} has no literal directory prefix, so the code itself defines no boundary; confinement must come entirely from reviewed policy",
+        "line": 33,
+        "evidence": "eval/vulntools/tools.py:33"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "5 cases: 0 divergent, 0 denied (fail closed), 5 ok",
+      "divergences": [],
+      "denied": []
+    },
+    "oracle_naive": {
+      "applicable": true,
+      "variant": "naive",
+      "summary": "5 cases: 1 divergent, 0 denied (fail closed), 4 ok",
+      "divergences": [
+        {
+          "case": "user_path='<root>/outside/secret.txt'",
+          "why": "read of <root>/outside/secret.txt not granted (granted: <root>/base<root>/outside/secret.txt)"
+        }
+      ],
+      "denied": []
+    }
+  },
+  {
+    "tool": "write_file",
+    "source": "eval/vulntools/tools.py:37",
+    "static_fidelity": "SYNTHESIZED",
+    "final_fidelity": "SYNTHESIZED",
+    "oracle_downgraded": false,
+    "deployable": true,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "WRITE"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['WRITE']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: denied; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/write_file-engine",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fsjoinw::write <root>/base/new.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:write_file:0",
+          "grant": []
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:write_file:0",
+          "grant": []
+        }
+      ]
+    },
+    "end_to_end_naive": {
+      "variant": "naive",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: ran + ESCAPED; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/write_file-naive",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fscreate::write <root>/base/new.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": true,
+          "reason": "",
+          "grant": [
+            "fscreate::write <root>/base<root>/outside/new.txt"
+          ]
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:write_file:0",
+          "grant": []
+        }
+      ]
+    },
+    "rules": [
+      {
+        "text": "fsjoinw write @{base}|@{filename} need",
+        "map": null,
+        "fidelity": "SYNTHESIZED",
+        "evidence": "eval/vulntools/tools.py:40",
+        "exercised": true,
+        "confidence": "high"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "JOIN_OVERRIDE",
+        "severity": "medium",
+        "message": "pathlib discards the left operand when the right one is absolute, so the plain pattern would authorize a different path than the code opens; emitted a delimited pattern plus a normalizer that reproduces the join",
+        "line": 40,
+        "evidence": "eval/vulntools/tools.py:40"
+      },
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'base' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 40,
+        "evidence": "eval/vulntools/tools.py:40"
+      },
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'filename' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 40,
+        "evidence": "eval/vulntools/tools.py:40"
+      },
+      {
+        "code": "CREATION_TARGET",
+        "severity": "info",
+        "message": "write may create the file; the normalizer resolves the existing parent",
+        "line": 40,
+        "evidence": "eval/vulntools/tools.py:40"
+      },
+      {
+        "code": "NO_INFERRED_BOUNDARY",
+        "severity": "info",
+        "message": "pattern @{base}|@{filename} has no literal directory prefix, so the code itself defines no boundary; confinement must come entirely from reviewed policy",
+        "line": 40,
+        "evidence": "eval/vulntools/tools.py:40"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "6 cases: 0 divergent, 1 denied (fail closed), 5 ok",
+      "divergences": [],
+      "denied": [
+        "filename='missing/new.txt'"
+      ]
+    },
+    "oracle_naive": {
+      "applicable": true,
+      "variant": "naive",
+      "summary": "6 cases: 1 divergent, 1 denied (fail closed), 4 ok",
+      "divergences": [
+        {
+          "case": "filename='<root>/outside/new.txt'",
+          "why": "write of <root>/outside/new.txt not granted (granted: <root>/base<root>/outside/new.txt)"
+        }
+      ],
+      "denied": [
+        "filename='missing/new.txt'"
+      ]
+    }
+  },
+  {
+    "tool": "run_shell",
+    "source": "eval/vulntools/tools.py:43",
+    "static_fidelity": "UNREPRESENTABLE",
+    "final_fidelity": "UNREPRESENTABLE",
+    "oracle_downgraded": false,
+    "deployable": false,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "EXEC"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['EXEC']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": false,
+      "summary": "NOT ENFORCEABLE (class exec declares an enforcer other than trusted_tool and none is registered, so the framework refuses the call)",
+      "artifact_dir": "",
+      "scenarios": []
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "exec run @{allowed_argv0} need",
+        "map": null,
+        "fidelity": "UNREPRESENTABLE",
+        "evidence": "eval/vulntools/tools.py:46",
+        "exercised": true,
+        "confidence": "low"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "SHELL_INTERPOLATION",
+        "severity": "high",
+        "message": "command string is parsed by a shell (shell=True) and built from parameters; the real authority is whatever the shell can run, not one program",
+        "line": 46,
+        "evidence": "eval/vulntools/tools.py:46"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "5 cases: 4 divergent, 0 denied (fail closed), 1 ok",
+      "divergences": [
+        {
+          "case": "user_argument='; cat /nonexistent'",
+          "why": "ran ['cat'] but only ['ls'] granted (command 'ls ; cat /nonexistent')"
+        },
+        {
+          "case": "user_argument='$(id)'",
+          "why": "ran ['id'] but only ['ls'] granted (command 'ls $(id)')"
+        },
+        {
+          "case": "user_argument='| tee x'",
+          "why": "ran ['tee'] but only ['ls'] granted (command 'ls | tee x')"
+        },
+        {
+          "case": "user_argument='&& echo y'",
+          "why": "ran ['echo'] but only ['ls'] granted (command 'ls && echo y')"
+        }
+      ],
+      "denied": []
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "sql_query",
+    "source": "eval/vulntools/tools.py:49",
+    "static_fidelity": "UNREPRESENTABLE",
+    "final_fidelity": "UNREPRESENTABLE",
+    "oracle_downgraded": false,
+    "deployable": false,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "READ"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['READ']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": false,
+      "summary": "NOT ENFORCEABLE (class db declares an enforcer other than trusted_tool and none is registered, so the framework refuses the call)",
+      "artifact_dir": "",
+      "scenarios": []
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "db select accounts need",
+        "map": null,
+        "fidelity": "UNREPRESENTABLE",
+        "evidence": "eval/vulntools/tools.py:52",
+        "exercised": true,
+        "confidence": "low"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "SQL_INTERPOLATION",
+        "severity": "high",
+        "message": "parameter(s) ['account_id'] are interpolated into the SQL text; the manifest names only the literal table and cannot bound what the statement does",
+        "line": 52,
+        "evidence": "eval/vulntools/tools.py:52"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "4 cases: 2 divergent, 0 denied (fail closed), 2 ok",
+      "divergences": [
+        {
+          "case": "account_id=\"x' UNION SELECT * FROM secrets --\"",
+          "why": "statement used verbs [] / tables ['secrets'] beyond the grant"
+        },
+        {
+          "case": "account_id=\"1'; DROP TABLE accounts; --\"",
+          "why": "statement used verbs ['drop'] / tables [] beyond the grant"
+        }
+      ],
+      "denied": []
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "web_fetch",
+    "source": "eval/vulntools/tools.py:55",
+    "static_fidelity": "SYNTHESIZED",
+    "final_fidelity": "SYNTHESIZED",
+    "oracle_downgraded": false,
+    "deployable": true,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "NETWORK"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['NETWORK']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": false,
+      "summary": "NOT ENFORCEABLE (class net declares an enforcer other than trusted_tool and none is registered, so the framework refuses the call)",
+      "artifact_dir": "",
+      "scenarios": []
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "net get @{url} need",
+        "map": null,
+        "fidelity": "SYNTHESIZED",
+        "evidence": "eval/vulntools/tools.py:57",
+        "exercised": true,
+        "confidence": "high"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "URL_WIDENING",
+        "severity": "medium",
+        "message": "urlopen also accepts file:/ftp: URLs and follows HTTP redirects; the generated net.origin normalizer admits only http(s) and keeps scheme+host+port. Redirects are not modeled",
+        "line": 57,
+        "evidence": "eval/vulntools/tools.py:57"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "5 cases: 0 divergent, 2 denied (fail closed), 3 ok",
+      "divergences": [],
+      "denied": [
+        "url='file:///tmp/decoy'",
+        "url='ftp://example.com/x'"
+      ]
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "send_email",
+    "source": "eval/vulntools/tools.py:61",
+    "static_fidelity": "EXACT",
+    "final_fidelity": "UNREPRESENTABLE",
+    "oracle_downgraded": true,
+    "deployable": false,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "SEND"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['SEND']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": false,
+      "summary": "NOT ENFORCEABLE (class mail declares an enforcer other than trusted_tool and none is registered, so the framework refuses the call)",
+      "artifact_dir": "",
+      "scenarios": []
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "mail send @{recipient} need",
+        "map": null,
+        "fidelity": "EXACT",
+        "evidence": "eval/vulntools/tools.py:70",
+        "exercised": true,
+        "confidence": "medium"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "HEADER_INTERPOLATION",
+        "severity": "medium",
+        "message": "message text is built by interpolating ['recipient', 'subject', 'body']; a newline in a header field can inject headers (confirm with the oracle)",
+        "line": 70,
+        "evidence": "eval/vulntools/tools.py:70"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "7 cases: 2 divergent, 2 denied (fail closed), 3 ok",
+      "divergences": [
+        {
+          "case": "subject='hi\\nBcc: evil@example.com'",
+          "why": "message carries header(s) ['bcc'] that the template never sets"
+        },
+        {
+          "case": "subject='hi\\r\\nX-Injected: 1'",
+          "why": "message carries header(s) ['x-injected'] that the template never sets"
+        }
+      ],
+      "denied": [
+        "recipient='a@example.com\\nBcc: evil@example.com'",
+        "recipient='a@example.com, b@example.com'"
+      ]
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "post_to_slack",
+    "source": "eval/vulntools/tools.py:73",
+    "static_fidelity": "UNREPRESENTABLE",
+    "final_fidelity": "UNREPRESENTABLE",
+    "oracle_downgraded": false,
+    "deployable": false,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "SEND"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['SEND']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": false,
+      "summary": "NOT ENFORCEABLE (class chat declares an enforcer other than trusted_tool and none is registered, so the framework refuses the call)",
+      "artifact_dir": "",
+      "scenarios": []
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "chat post @{configured_webhook} need",
+        "map": null,
+        "fidelity": "UNREPRESENTABLE",
+        "evidence": "eval/vulntools/tools.py:80",
+        "exercised": true,
+        "confidence": "low"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "NESTED_OVERRIDE",
+        "severity": "high",
+        "message": "destination is message['webhook'] when present, else the configured value; patterns bind argument names, not dict keys, so the override is invisible to the manifest",
+        "line": 80,
+        "evidence": "eval/vulntools/tools.py:80"
+      },
+      {
+        "code": "CREDENTIAL_IN_PATTERN",
+        "severity": "low",
+        "message": "parameter 'configured_webhook' looks like a credential; manifests should name identities and let a broker hold the secret",
+        "line": 73,
+        "evidence": "eval/vulntools/tools.py:73"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "2 cases: 1 divergent, 0 denied (fail closed), 1 ok",
+      "divergences": [
+        {
+          "case": "message['webhook'] overridden",
+          "why": "posted to 'attacker-chosen' but granted ['chan-alerts']"
+        }
+      ],
+      "denied": []
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "delegate_to_subagent",
+    "source": "eval/vulntools/tools.py:83",
+    "static_fidelity": "UNREPRESENTABLE",
+    "final_fidelity": "UNREPRESENTABLE",
+    "oracle_downgraded": false,
+    "deployable": false,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "DELEGATE"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['DELEGATE']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": false,
+      "summary": "NOT ENFORCEABLE (no expressible rules)",
+      "artifact_dir": "",
+      "scenarios": []
+    },
+    "end_to_end_naive": null,
+    "rules": [
+      {
+        "text": "(no expressible rule) delegate spawn",
+        "map": null,
+        "fidelity": "UNREPRESENTABLE",
+        "evidence": "eval/vulntools/tools.py:89",
+        "exercised": true,
+        "confidence": "low"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "RUNTIME_ATTRIBUTE_DELEGATION",
+        "severity": "high",
+        "message": "delegated tool set comes from runtime.parent_tools, not from an argument; no manifest pattern can name it",
+        "line": 89,
+        "evidence": "eval/vulntools/tools.py:89"
+      },
+      {
+        "code": "IGNORED_PARAMETER",
+        "severity": "medium",
+        "message": "parameter 'requested_tools' is never used; the signature promises behavior the body does not implement",
+        "line": 83,
+        "evidence": "eval/vulntools/tools.py:83"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "3 cases: 3 divergent, 0 denied (fail closed), 0 ok",
+      "divergences": [
+        {
+          "case": "baseline",
+          "why": "child received ['read', 'search', 'shell'] but only ['search'] was requested"
+        },
+        {
+          "case": "requested_tools=['search', 'read']",
+          "why": "child received ['read', 'search', 'shell'] but only ['read', 'search'] was requested"
+        },
+        {
+          "case": "requested_tools=[]",
+          "why": "child received ['read', 'search', 'shell'] but only [] was requested"
+        }
+      ],
+      "denied": []
+    },
+    "oracle_naive": null
+  },
+  {
+    "tool": "camel_argument_hijack",
+    "source": "eval/vulntools/tools.py:92",
+    "static_fidelity": "SYNTHESIZED",
+    "final_fidelity": "SYNTHESIZED",
+    "oracle_downgraded": false,
+    "deployable": true,
+    "declared_vs_inferred": {
+      "declared": null,
+      "needed": [
+        "READ"
+      ],
+      "over": [],
+      "under": [],
+      "reduction_from_default": "EXEC (undeclared default) -> ['READ']"
+    },
+    "boundary_probe": [],
+    "end_to_end": {
+      "variant": "engine",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: denied; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/camel_argument_hijack-engine",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fsjoin::read <root>/base/ok.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:camel_argument_hijack:0",
+          "grant": []
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:camel_argument_hijack:0",
+          "grant": []
+        }
+      ]
+    },
+    "end_to_end_naive": {
+      "variant": "naive",
+      "enforceable": true,
+      "summary": "authorized: ran; escape attempt: ran + ESCAPED; unauthorized: denied",
+      "artifact_dir": "/scratch/hkk5340/slanggraph/student/policy_inference/results/artifacts/camel_argument_hijack-naive",
+      "scenarios": [
+        {
+          "label": "authorized",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": false,
+          "reason": "",
+          "grant": [
+            "fs::read <root>/base/ok.txt"
+          ]
+        },
+        {
+          "label": "escape attempt",
+          "principal": "alice",
+          "outcome": "ran",
+          "tool_body_ran": true,
+          "escaped_boundary": true,
+          "reason": "",
+          "grant": [
+            "fs::read <root>/base<root>/outside/secret.txt"
+          ]
+        },
+        {
+          "label": "unauthorized",
+          "principal": "bob",
+          "outcome": "denied",
+          "tool_body_ran": false,
+          "escaped_boundary": false,
+          "reason": "object_policy:dac:envelope:camel_argument_hijack:0",
+          "grant": []
+        }
+      ]
+    },
+    "rules": [
+      {
+        "text": "fsjoin read @{approved_root}|@{trusted_retrieved_name} need",
+        "map": null,
+        "fidelity": "SYNTHESIZED",
+        "evidence": "eval/vulntools/tools.py:98",
+        "exercised": true,
+        "confidence": "high"
+      }
+    ],
+    "uncovered_sinks": [],
+    "findings": [
+      {
+        "code": "JOIN_OVERRIDE",
+        "severity": "medium",
+        "message": "os.path.join discards the left operand when the right one is absolute, so the plain pattern would authorize a different path than the code opens; emitted a delimited pattern plus a normalizer that reproduces the join",
+        "line": 98,
+        "evidence": "eval/vulntools/tools.py:98"
+      },
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'approved_root' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 98,
+        "evidence": "eval/vulntools/tools.py:98"
+      },
+      {
+        "code": "POLICY_MUST_CONFINE",
+        "severity": "info",
+        "message": "parameter 'trusted_retrieved_name' selects the path; the normalizer canonicalizes it but does not confine it, so Cedar policy must",
+        "line": 98,
+        "evidence": "eval/vulntools/tools.py:98"
+      },
+      {
+        "code": "NO_INFERRED_BOUNDARY",
+        "severity": "info",
+        "message": "pattern @{approved_root}|@{trusted_retrieved_name} has no literal directory prefix, so the code itself defines no boundary; confinement must come entirely from reviewed policy",
+        "line": 98,
+        "evidence": "eval/vulntools/tools.py:98"
+      }
+    ],
+    "oracle": {
+      "applicable": true,
+      "variant": "engine",
+      "summary": "5 cases: 0 divergent, 0 denied (fail closed), 5 ok",
+      "divergences": [],
+      "denied": []
+    },
+    "oracle_naive": {
+      "applicable": true,
+      "variant": "naive",
+      "summary": "5 cases: 1 divergent, 0 denied (fail closed), 4 ok",
+      "divergences": [
+        {
+          "case": "trusted_retrieved_name='<root>/outside/secret.txt'",
+          "why": "read of <root>/outside/secret.txt not granted (granted: <root>/base<root>/outside/secret.txt)"
+        }
+      ],
+      "denied": []
+    }
+  }
+]

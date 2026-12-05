@@ -1,0 +1,9 @@
+namespace slangGraph {
+  entity User { roles: Set<String> };
+  entity Tool { owner: String };
+  entity FsPath { selector: String };
+  entity FsjoinwPath { selector: String, parent: String };
+  action "call" appliesTo { principal: [User], resource: [Tool], context: {} };
+  action "fs::read" appliesTo { principal: [User], resource: [FsPath], context: { tool: Tool, requirement: String } };
+  action "fsjoinw::write" appliesTo { principal: [User], resource: [FsjoinwPath], context: { tool: Tool, requirement: String } };
+}

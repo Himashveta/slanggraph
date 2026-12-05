@@ -1,0 +1,1 @@
+[{"attrs":{"roles":[]},"parents":[],"uid":{"id":"bob","type":"slangGraph::User"}},{"attrs":{"owner":"application"},"parents":[],"uid":{"id":"read_file","type":"slangGraph::Tool"}},{"attrs":{"selector":"/tmp/oracle_tkobwn3w/base/ok.txt"},"parents":[],"uid":{"id":"fd89bb783343dfd46451cd063da4e075736b833b948610034c5ce947de0ca8c8","type":"slangGraph::FsjoinPath"}}]

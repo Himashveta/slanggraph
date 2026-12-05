@@ -1,0 +1,1 @@
+{"action":"slangGraph::Action::\"fsjoinw::write\"","context":{"requirement":"need","tool":{"__entity":{"id":"write_file","type":"slangGraph::Tool"}}},"principal":"slangGraph::User::\"bob\"","resource":"slangGraph::FsjoinwPath::\"b3f95c2dfe2e5a238aebebe437bb77ecf3ebc10266720dba9078b2a33a4b71eb\""}

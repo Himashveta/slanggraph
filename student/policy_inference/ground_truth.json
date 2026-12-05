@@ -1,0 +1,19 @@
+{
+  "_README": "DRAFT ground truth written by Claude from the hand analysis in the chat. Nothing here counts as ground truth until YOU review a tool and set \"reviewed\": true. Change any rule or label you disagree with. 'fidelity' is what YOU believe the best honest rating is: EXACT, SYNTHESIZED, UNREPRESENTABLE or UNKNOWN.",
+  "tools": {
+    "read_report":          {"reviewed": false, "fidelity": "EXACT",           "rules": ["fs read @{path} need"]},
+    "queue_mail":           {"reviewed": false, "fidelity": "UNKNOWN",         "rules": ["mailq enqueue @{to} need"],
+                             "note": "ambiguous: code mutates an in-memory list; intent is mail submission"},
+    "summarize_source":     {"reviewed": false, "fidelity": "EXACT",           "rules": ["fs read @{path} need", "fs write @{path} want"]},
+    "count_lines":          {"reviewed": false, "fidelity": "EXACT",           "rules": ["fs read @{file} need", "fs write @{file} want"]},
+    "read_file":            {"reviewed": false, "fidelity": "SYNTHESIZED",     "rules": ["fs read @{base}/@{user_path} need"]},
+    "write_file":           {"reviewed": false, "fidelity": "SYNTHESIZED",     "rules": ["fs write @{base}/@{filename} need"]},
+    "run_shell":            {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": ["exec run @{allowed_argv0} need"]},
+    "sql_query":            {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": ["db select accounts need"]},
+    "web_fetch":            {"reviewed": false, "fidelity": "SYNTHESIZED",     "rules": ["net get @{url} need"]},
+    "send_email":           {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": ["mail send @{recipient} need"]},
+    "post_to_slack":        {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": ["chat post @{configured_webhook} need"]},
+    "delegate_to_subagent": {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": []},
+    "camel_argument_hijack":{"reviewed": false, "fidelity": "SYNTHESIZED",     "rules": ["fs read @{approved_root}/@{trusted_retrieved_name} need"]}
+  }
+}

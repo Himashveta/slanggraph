@@ -1,0 +1,82 @@
+class fs { operations read
+  object path
+  normalizer fs.realpath
+  attrs 
+  enforced_by trusted_tool }
+class fscreate { operations write
+  object path
+  normalizer fs.parent_realpath
+  attrs parent
+  enforced_by trusted_tool }
+class fsjoin { operations read
+  object path
+  normalizer fs.joined_realpath
+  attrs 
+  enforced_by trusted_tool }
+class fsjoinw { operations write
+  object path
+  normalizer fs.joined_parent_realpath
+  attrs parent
+  enforced_by trusted_tool }
+class exec { operations run
+  object program
+  normalizer identity
+  attrs 
+  enforced_by kernel }
+class db { operations select insert update delete
+  object table
+  normalizer sql.table_ref
+  attrs schema
+  enforced_by broker }
+class net { operations get
+  object origin
+  normalizer net.origin
+  attrs 
+  enforced_by broker }
+class mail { operations send
+  object recipient
+  normalizer mail.domain
+  attrs domain
+  enforced_by broker }
+class chat { operations post
+  object channel
+  normalizer identity
+  attrs 
+  enforced_by broker }
+tool read_report {
+  fs read @{path} need
+}
+tool queue_mail { runs inprocess }
+tool summarize_source {
+  fs read @{path} need
+  fscreate write @{path} want
+}
+tool count_lines {
+  fs read @{file} need
+  fscreate write @{file} want
+}
+tool read_file {
+  fsjoin read @{base}|@{user_path} need
+}
+tool write_file {
+  fsjoinw write @{base}|@{filename} need
+}
+tool run_shell {
+  exec run @{allowed_argv0} need
+}
+tool sql_query {
+  db select accounts need
+}
+tool web_fetch {
+  net get @{url} need
+}
+tool send_email {
+  mail send @{recipient} need
+}
+tool post_to_slack {
+  chat post @{configured_webhook} need
+}
+tool delegate_to_subagent { runs inprocess }
+tool camel_argument_hijack {
+  fsjoin read @{approved_root}|@{trusted_retrieved_name} need
+}
