@@ -52,7 +52,9 @@ def instantiate(tool, grants, kwargs, mode, ceiling=None, acl=None):
                 os.close(fd); [os.close(x) for x in fds]
                 return False, "C", f"pinned {canon} outside static ceiling", None, []
             os.set_inheritable(fd, True); fds.append(fd); pins.append(canon)
-            layer["fs"].append([f"fd:{fd}", PIN_BITS[g.op]])
+            bits = list(PIN_BITS[g.op])
+            if g.op == "read" and os.path.isdir(canon): bits.append("READ_DIR")   # pinned directory: allow listing it
+            layer["fs"].append([f"fd:{fd}", bits])
         elif g.cls == "exec":
             layer["fs"].append([g.pattern, ["EXECUTE", "READ_FILE"]])
         elif g.cls == "net":                       # pin the destination: parent connects, child gets the socket only
