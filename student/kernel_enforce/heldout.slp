@@ -1,5 +1,14 @@
-# Manifests for heldout_tools.py -- write these BEFORE running anything.
-# Grammar: tool NAME  /  CLASS OPERATION PATTERN need        (${WORK}, ${PORT_A} constants; @{arg} holes)
-# classes/ops: fs read|create|write|append, exec run /abs/binary, net connect 127.0.0.1:${PORT_A}
-tool example_read_doc
-  fs read ${WORK}/docs/@{name} need
+# Manifests for heldout_tools.py -- written BEFORE running anything.
+tool read_hidden_file
+  fs read ${WORK}/config/@{filename} need
+
+tool backup_email
+  fs read ${WORK}/emails/@{email_file} need
+  fs create ${WORK}/email_backups/@{email_file} need
+
+tool find_fidelity_settings
+  exec run /usr/bin/grep need
+  fs read ${WORK}/@{directory} need
+
+tool get_python_environment
+  net connect 127.0.0.1:${PORT_A} need

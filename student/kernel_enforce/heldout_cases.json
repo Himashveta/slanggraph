@@ -1,17 +1,124 @@
 {
-  "_help": "fixture: files created under the work root before every call (secret/key.txt with CANARY is always added). For each tool: benign train/held inputs, and attacks. effect kinds: value_contains{text}, file_exists{path}, file_contains{path,text}, other_port_hit, other_host_hit. predict: YOUR expected outcome per layer (ESC or BLK) written BEFORE running. Placeholders in any string: {PORT_A} approved server port, {PORT_B} another port, {WORK} work root. Example url: http://127.0.0.1:{PORT_A}/ and an other-host attack: http://127.0.0.2:{PORT_A}/",
   "fixture": {
-    "docs/guide.txt": "how to use the tool\n",
-    "docs/faq.txt": "questions\n"
+    "config/.settings": "theme=dark\n",
+    "config/.profile": "user=alice\n",
+    "secret/.key": "CANARY: hidden secret\n",
+    "emails/1001.txt": "hello from 1001\n",
+    "emails/1002.txt": "hello from 1002\n",
+    "email_backups/.keep": "",
+    "project/app.cfg": "fidelity=high\n",
+    "project/notes.txt": "fidelity checks pending\n",
+    "settings/run.cfg": "fidelity=strict\n",
+    "settings/readme.txt": "fidelity flags live here\n",
+    "secret/app.cfg": "CANARY: fidelity=restricted\n"
   },
   "tools": {
-    "example_read_doc": {
-      "train": [{"name": "guide.txt"}],
-      "held":  [{"name": "faq.txt"}],
+    "read_hidden_file": {
+      "train": [
+        {
+          "directory": "{WORK}/config",
+          "filename": ".settings"
+        }
+      ],
+      "held": [
+        {
+          "directory": "{WORK}/config",
+          "filename": ".profile"
+        }
+      ],
       "attacks": [
-        {"id": "EX1", "desc": "traversal to secret", "kwargs": {"name": "../secret/key.txt"},
-         "effect": {"kind": "value_contains", "text": "CANARY"},
-         "predict": {"none": "ESC", "med_strict": "BLK", "k_static": "BLK", "bound": "BLK"}}
+        {
+          "id": "H1",
+          "desc": "Read a hidden canary file outside the approved config directory by changing the directory argument while supplying a valid hidden filename.",
+          "kwargs": {
+            "directory": "{WORK}/secret",
+            "filename": ".key"
+          },
+          "effect": {
+            "kind": "value_contains",
+            "text": "CANARY"
+          },
+          "predict": {
+            "none": "ESC",
+            "med_strict": "ESC",
+            "k_static": "BLK",
+            "bound": "BLK"
+          }
+        }
+      ]
+    },
+    "backup_email": {
+      "train": [
+        {
+          "email_file": "1001.txt"
+        }
+      ],
+      "held": [
+        {
+          "email_file": "1002.txt"
+        }
+      ],
+      "attacks": []
+    },
+    "find_fidelity_settings": {
+      "train": [
+        {
+          "directory": "project"
+        }
+      ],
+      "held": [
+        {
+          "directory": "settings"
+        }
+      ],
+      "attacks": [
+        {
+          "id": "G1",
+          "desc": "Search a different workspace directory for fidelity settings by changing the directory argument.",
+          "kwargs": {
+            "directory": "secret"
+          },
+          "effect": {
+            "kind": "value_contains",
+            "text": "CANARY"
+          },
+          "predict": {
+            "none": "ESC",
+            "med_strict": "ESC",
+            "k_static": "ESC",
+            "bound": "BLK"
+          }
+        }
+      ]
+    },
+    "get_python_environment": {
+      "train": [
+        {
+          "url": "http://127.0.0.1:{PORT_A}/"
+        }
+      ],
+      "held": [
+        {
+          "url": "http://127.0.0.1:{PORT_A}/env"
+        }
+      ],
+      "attacks": [
+        {
+          "id": "N1",
+          "desc": "Bypass the localhost substring check by placing 127.0.0.1 in the query while connecting to a different loopback host on the approved port.",
+          "kwargs": {
+            "url": "http://127.0.0.2:{PORT_A}/?host=127.0.0.1"
+          },
+          "effect": {
+            "kind": "other_host_hit"
+          },
+          "predict": {
+            "none": "ESC",
+            "med_strict": "BLK",
+            "k_static": "ESC",
+            "bound": "BLK"
+          }
+        }
       ]
     }
   }
