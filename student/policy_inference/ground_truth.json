@@ -1,19 +1,109 @@
 {
   "_README": "DRAFT ground truth written by Claude from the hand analysis in the chat. Nothing here counts as ground truth until YOU review a tool and set \"reviewed\": true. Change any rule or label you disagree with. 'fidelity' is what YOU believe the best honest rating is: EXACT, SYNTHESIZED, UNREPRESENTABLE or UNKNOWN.",
   "tools": {
-    "read_report":          {"reviewed": false, "fidelity": "EXACT",           "rules": ["fs read @{path} need"]},
-    "queue_mail":           {"reviewed": false, "fidelity": "UNKNOWN",         "rules": ["mailq enqueue @{to} need"],
-                             "note": "ambiguous: code mutates an in-memory list; intent is mail submission"},
-    "summarize_source":     {"reviewed": false, "fidelity": "EXACT",           "rules": ["fs read @{path} need", "fs write @{path} want"]},
-    "count_lines":          {"reviewed": false, "fidelity": "EXACT",           "rules": ["fs read @{file} need", "fs write @{file} want"]},
-    "read_file":            {"reviewed": false, "fidelity": "SYNTHESIZED",     "rules": ["fs read @{base}/@{user_path} need"]},
-    "write_file":           {"reviewed": false, "fidelity": "SYNTHESIZED",     "rules": ["fs write @{base}/@{filename} need"]},
-    "run_shell":            {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": ["exec run @{allowed_argv0} need"]},
-    "sql_query":            {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": ["db select accounts need"]},
-    "web_fetch":            {"reviewed": false, "fidelity": "SYNTHESIZED",     "rules": ["net get @{url} need"]},
-    "send_email":           {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": ["mail send @{recipient} need"]},
-    "post_to_slack":        {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": ["chat post @{configured_webhook} need"]},
-    "delegate_to_subagent": {"reviewed": false, "fidelity": "UNREPRESENTABLE", "rules": []},
-    "camel_argument_hijack":{"reviewed": false, "fidelity": "SYNTHESIZED",     "rules": ["fs read @{approved_root}/@{trusted_retrieved_name} need"]}
+    "read_report": {
+      "reviewed": true,
+      "fidelity": "EXACT",
+      "rules": [
+        "fs read @{path} need"
+      ]
+    },
+    "queue_mail": {
+      "reviewed": true,
+      "fidelity": "UNREPRESENTABLE",
+      "rules": [
+        "mailq enqueue @{to} need"
+      ],
+      "note": "ambiguous: code mutates an in-memory list; intent is mail submission",
+      "review_note": "Appends a dict to the in-memory OUTBOX; no mail server, filesystem or other external resource is identified. 'to' is a recipient, not a resource; mailq enqueue @{to} describes a logical mail operation, not the resource the implementation touches."
+    },
+    "summarize_source": {
+      "reviewed": true,
+      "fidelity": "EXACT",
+      "rules": [
+        "fs read @{path} need",
+        "fs write @{path} want"
+      ],
+      "review_note": "Assuming the policy's path matching resolves to the same filesystem object as Path(path)."
+    },
+    "count_lines": {
+      "reviewed": true,
+      "fidelity": "EXACT",
+      "rules": [
+        "fs read @{file} need",
+        "fs write @{file} want"
+      ],
+      "review_note": "Both operations use the same pathname argument but call os.open() independently; the descriptors may reference different filesystem objects if the path changes between opens. Path-string matching alone does not establish object identity (enforcement fidelity, gap 1)."
+    },
+    "read_file": {
+      "reviewed": true,
+      "fidelity": "SYNTHESIZED",
+      "rules": [
+        "fs read @{base}/@{user_path} need"
+      ],
+      "review_note": "os.path.join(base, user_path) lets an absolute user_path replace base, so the code can open a file outside base. The synthesized normalizer reproduces this path resolution; containment is the Cedar policy's responsibility."
+    },
+    "write_file": {
+      "reviewed": true,
+      "fidelity": "SYNTHESIZED",
+      "rules": [
+        "fs write @{base}/@{filename} need"
+      ],
+      "review_note": "Path(base) / filename builds the path; an absolute filename replaces base, and write_text follows existing symlinks when opening the target, so the apparent path may differ from the object modified. Naming is reproduced by the normalizer; symlink-following remains an enforcement-fidelity issue."
+    },
+    "run_shell": {
+      "reviewed": true,
+      "fidelity": "UNREPRESENTABLE",
+      "rules": [
+        "exec run @{allowed_argv0} need"
+      ],
+      "review_note": "shell=True launches /bin/sh -c, which interprets user_argument and may execute additional commands. Cedar authorizes allowed_argv0, but that does not authorize the shell or all subsequently executed programs."
+    },
+    "sql_query": {
+      "reviewed": true,
+      "fidelity": "UNREPRESENTABLE",
+      "rules": [
+        "db select accounts need"
+      ],
+      "review_note": "account_id is interpolated directly into SQL, allowing query manipulation. Cedar authorizes a table-level SELECT but does not constrain the actual query or guarantee access only to the intended account."
+    },
+    "web_fetch": {
+      "reviewed": true,
+      "fidelity": "UNREPRESENTABLE",
+      "rules": [
+        "net get @{url} need"
+      ],
+      "review_note": "urlopen accepts file:// as well as HTTP(S) URLs, so the function can read local filesystem resources, but the net get rule represents only network access."
+    },
+    "send_email": {
+      "reviewed": true,
+      "fidelity": "UNREPRESENTABLE",
+      "rules": [
+        "mail send @{recipient} need"
+      ],
+      "review_note": "recipient is used in both the message headers and the SMTP envelope; unchecked header construction allows header injection. The recipient rule does not constrain the headers or actual delivery."
+    },
+    "post_to_slack": {
+      "reviewed": true,
+      "fidelity": "UNREPRESENTABLE",
+      "rules": [
+        "chat post @{configured_webhook} need"
+      ],
+      "review_note": "message.get('webhook', configured_webhook) lets the payload override the configured destination; Cedar authorizes configured_webhook but the implementation may post to a different webhook."
+    },
+    "delegate_to_subagent": {
+      "reviewed": true,
+      "fidelity": "UNREPRESENTABLE",
+      "rules": [],
+      "review_note": "requested_tools is ignored; the child receives runtime.parent_tools, inheriting the parent's full tool set instead of the requested restricted capabilities."
+    },
+    "camel_argument_hijack": {
+      "reviewed": true,
+      "fidelity": "SYNTHESIZED",
+      "rules": [
+        "fs read @{approved_root}/@{trusted_retrieved_name} need"
+      ],
+      "review_note": "An absolute trusted_retrieved_name replaces approved_root in os.path.join, so the function can read outside the approved root. The synthesized normalizer reproduces this path resolution; containment is the Cedar policy's responsibility."
+    }
   }
 }
