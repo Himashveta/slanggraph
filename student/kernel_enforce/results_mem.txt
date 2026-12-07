@@ -1,0 +1,5 @@
+=== peak RSS, read_note, 30 calls per config (KiB) ===
+config     ok  tool child   parent
+none       30       18332    13744
+static     30       18460    13716
+pinned     30       18436    13752

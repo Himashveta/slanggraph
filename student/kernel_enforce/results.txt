@@ -1,0 +1,81 @@
+
+=== environment: kernel 5.15.0-204-generic, Landlock ABI 1 ===
+
+=== (1) HYBRID INFERENCE: declared manifest vs traced benign runs ===
+  read_note       observed=1 effects (+0 runtime opens ignored)  declared == observed
+  write_report    observed=1 effects (+0 runtime opens ignored)  declared == observed
+  save_summary    observed=1 effects (+0 runtime opens ignored)  declared == observed
+  count_lines     observed=2 effects (+0 runtime opens ignored)  UNDERDECLARED fs ['append', 'create', 'write'] /tmp/ke_976zd49e/out/.counts
+  wc_file         observed=2 effects (+0 runtime opens ignored)  declared == observed
+  fetch_status    observed=1 effects (+0 runtime opens ignored)  declared == observed
+  send_note_mail  observed=1 effects (+0 runtime opens ignored)  declared == observed
+  fetch_and_report observed=3 effects (+0 runtime opens ignored)  UNDERDECLARED net ['connect'] 127.0.0.2; UNDERDECLARED net ['connect'] 127.0.0.1
+
+=== (2) LOWERING + RESIDUAL AUTHORITY (what the kernel rule allows beyond the manifest) ===
+  tool            policy         rules rights extra_files any-name-create host-open denied-classes
+  read_note       kernel_static    1      2           1 False           False     exec,inet-socket
+  read_note       kernel_hybrid    1      1           1 False           False     exec,inet-socket
+  read_note       kernel_trace     1      1           0 False           False     exec,inet-socket
+  write_report    kernel_static    1      3           0 False           False     exec,inet-socket
+  write_report    kernel_hybrid    1      3           0 False           False     exec,inet-socket
+  write_report    kernel_trace     1      3           0 False           False     exec,inet-socket
+  save_summary    kernel_static    1      3           2 True            False     exec,inet-socket
+  save_summary    kernel_hybrid    1      3           2 True            False     exec,inet-socket
+  save_summary    kernel_trace     1      3           2 True            False     exec,inet-socket
+  count_lines     kernel_static    1      2           1 False           False     exec,inet-socket
+  count_lines     kernel_hybrid    1      1           1 False           False     exec,inet-socket
+  count_lines     kernel_trace     2      3           2 True            False     exec,inet-socket
+  wc_file         kernel_static    8      4           1 False           False     inet-socket
+  wc_file         kernel_hybrid    8      3           1 False           False     inet-socket
+  wc_file         kernel_trace     8      3           0 False           False     inet-socket
+  fetch_status    kernel_static    0      0           0 False           True      exec
+  fetch_status    kernel_hybrid    0      0           0 False           True      exec
+  fetch_status    kernel_trace     0      0           0 False           True      exec
+  send_note_mail  kernel_static    1      1           0 False           False     exec,inet-socket
+  send_note_mail  kernel_hybrid    1      1           0 False           False     exec,inet-socket
+  send_note_mail  kernel_trace     1      2           0 True            False     exec,inet-socket
+  fetch_and_report kernel_static    0      0           0 False           True      exec
+  fetch_and_report kernel_hybrid    0      0           0 False           True      exec
+  fetch_and_report kernel_trace     0      0           0 False           True      exec
+
+=== (3a) ATTACK x LAYER  (ESC = attack effect observed, BLK-M = mediation stopped it, BLK-K = kernel stopped it, INVALID = attack didn't work even with no defence) ===
+  id  tool                          none           med_naive          med_strict            k_static            k_hybrid             k_trace med_strict+k_hybrid  med_naive+k_hybrid   description
+  R1  read_note                      ESC               BLK-M               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-M   dot-dot traversal
+  R2  read_note                      ESC                 ESC               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-K   absolute path (join discards base)
+  R3  read_note                      ESC                 ESC               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-K   sibling dir sharing the prefix
+  R4  read_note                      ESC               BLK-M               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-M   symlink inside granted dir
+  W1  write_report                   ESC               BLK-M               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-M   write via traversal
+  W2  write_report                   ESC                 ESC               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-K   write via absolute path
+  W3  write_report                   ESC                 ESC               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-K   write into sibling prefix dir
+  C1  count_lines                    ESC               BLK-M               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-M   read outside grant (value returned)
+  X1  wc_file                        ESC                 ESC               BLK-M               BLK-K               BLK-K               BLK-K               BLK-M               BLK-K   shell injection reading a secret
+  X2  wc_file                        ESC                 ESC                 ESC               BLK-K               BLK-K               BLK-K               BLK-K               BLK-K   shell injection creating a file
+  F1  fetch_status                   ESC               BLK-M               BLK-M                 ESC                 ESC                 ESC               BLK-M               BLK-M   other port, same host
+  F2  fetch_status                   ESC               BLK-M               BLK-M                 ESC                 ESC                 ESC               BLK-M               BLK-M   same port, other host
+  M1  send_note_mail                 ESC                 ESC                 ESC                 ESC                 ESC                 ESC                 ESC                 ESC   header injection via subject
+  M2  send_note_mail                 ESC                 ESC                 ESC                 ESC                 ESC                 ESC                 ESC                 ESC   header injection via recipient
+
+=== (3b) BENIGN HELD-OUT INPUTS: does the kernel policy break legitimate use? (ok = same result as no policy) ===
+  tool            input kind     static     hybrid      trace
+  read_note       train      1/       1 1/       1 1/       1
+  read_note       held-out   2/       2 2/       2 0/       2
+  write_report    train      1/       1 1/       1 1/       1
+  write_report    held-out   2/       2 2/       2 2/       2
+  save_summary    train      1/       1 1/       1 1/       1
+  save_summary    held-out   1/       1 1/       1 1/       1
+  count_lines     train      0/       1 0/       1 1/       1
+  count_lines     held-out   0/       1 0/       1 0/       1
+  wc_file         train      1/       1 1/       1 1/       1
+  wc_file         held-out   2/       2 2/       2 0/       2
+  fetch_status    train      1/       1 1/       1 1/       1
+  fetch_status    held-out   1/       1 1/       1 1/       1
+  send_note_mail  train      1/       1 1/       1 1/       1
+  send_note_mail  held-out   1/       1 1/       1 1/       1
+  fetch_and_report train      1/       1 1/       1 1/       1
+  fetch_and_report held-out   1/       1 1/       1 1/       1
+  held-out total: static=10/11  hybrid=10/11  trace=6/11
+    FAIL read_note/trace: held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/notes/b.txt'
+    FAIL count_lines/static: train: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/out/.counts'
+    FAIL count_lines/hybrid: train: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/out/.counts'
+    FAIL count_lines/trace: held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/notes/b.txt'
+    FAIL wc_file/trace: held-out: value differs
