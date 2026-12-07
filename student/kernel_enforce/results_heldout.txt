@@ -1,0 +1,23 @@
+=== HELD-OUT EVALUATION (4 tools; Landlock ABI 1) ===
+
+## read_hidden_file
+  inference: declared == observed
+  benign {"directory": "/tmp/ke_7eg7tx5w/config", "filename   k_static=ok  bound=ok
+  H1   Read a hidden canary file outside  none=ESC ✓  med_strict=ESC ✓  k_static=BLK ✓  bound=BLK ✓
+
+## backup_email
+  inference: UNDERDECLARED fs ['create'] $W/email_backups
+  benign {"email_file": "1002.txt"}                           k_static=ok  bound=ok
+
+## find_fidelity_settings
+  inference: UNEXERCISED fs read $W/@{directory}
+  benign {"directory": "settings"}                            k_static=ok  bound=FALSE-DENY
+  G1   Search a different workspace direc none=ESC ✓  med_strict=ESC ✓  k_static=ESC ✓  bound=BLK ✓
+
+## get_python_environment
+  inference: declared == observed
+  benign {"url": "http://127.0.0.1:36969/env"}                k_static=ok  bound=ok
+  N1   Bypass the localhost substring che none=ESC ✓  med_strict=BLK ✓  k_static=ESC ✓  bound=BLK ✓
+
+prediction agreement (counted tools): 12/12
+benign held-out passes (counted tools): 7/8
