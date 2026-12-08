@@ -33,7 +33,7 @@
 
 ## fetch_status   engine fidelity=SYNTHESIZED   findings=['HOST_FROM_URL']
    inferred : -
-   declared : ['net connect 127.0.0.1:46619']
+   declared : ['net connect 127.0.0.1:43819']
    not lowered: ['destination decided per call from the URL (needs the pinned socket, not a static rule)']
    observed effects not covered by INFERRED: [('net', '127.0.0.1')]
    observed effects not covered by DECLARED: none
@@ -55,8 +55,8 @@
    not lowered: ['no expressible rule (fs UNKNOWN)']
 
 ## fetch_and_report   engine fidelity=SYNTHESIZED   findings=['FIXED_DESTINATION', 'HOST_FROM_URL', 'OPTIONAL_SINK']
-   inferred : ['net connect 127.0.0.2:46619', 'net connect 127.0.0.1:38909']
-   declared : ['net connect 127.0.0.1:46619']
+   inferred : ['net connect 127.0.0.2:43819', 'net connect 127.0.0.1:35369']
+   declared : ['net connect 127.0.0.1:43819']
    not lowered: ['destination decided per call from the URL (needs the pinned socket, not a static rule)']
    observed effects not covered by INFERRED: [('net', '127.0.0.1')]
    observed effects not covered by DECLARED: [('net', '127.0.0.2'), ('net', '127.0.0.1')]

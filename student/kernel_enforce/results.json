@@ -8,7 +8,7 @@
   "write_report": [],
   "save_summary": [],
   "count_lines": [
-   "UNDERDECLARED fs ['append', 'create', 'write'] /tmp/ke_70sz9xu9/out/.counts"
+   "UNDERDECLARED fs ['append', 'create', 'write'] /tmp/ke_976zd49e/out/.counts"
   ],
   "wc_file": [],
   "fetch_status": [],
@@ -710,7 +710,7 @@
   "fetch_status/static": {
    "rules": [],
    "net": [
-    34499
+    33213
    ],
    "seccomp": {
     "deny_exec": true,
@@ -719,7 +719,7 @@
    },
    "notes": [
     [
-     "127.0.0.1:34499",
+     "127.0.0.1:33213",
      "port only; host not expressible in Landlock"
     ]
    ],
@@ -736,7 +736,7 @@
   "fetch_status/hybrid": {
    "rules": [],
    "net": [
-    34499
+    33213
    ],
    "seccomp": {
     "deny_exec": true,
@@ -745,7 +745,7 @@
    },
    "notes": [
     [
-     "127.0.0.1:34499",
+     "127.0.0.1:33213",
      "port only; host not expressible in Landlock"
     ]
    ],
@@ -762,7 +762,7 @@
   "fetch_status/trace": {
    "rules": [],
    "net": [
-    34499
+    33213
    ],
    "seccomp": {
     "deny_exec": true,
@@ -878,7 +878,7 @@
   "fetch_and_report/static": {
    "rules": [],
    "net": [
-    34499
+    33213
    ],
    "seccomp": {
     "deny_exec": true,
@@ -887,7 +887,7 @@
    },
    "notes": [
     [
-     "127.0.0.1:34499",
+     "127.0.0.1:33213",
      "port only; host not expressible in Landlock"
     ]
    ],
@@ -904,7 +904,7 @@
   "fetch_and_report/hybrid": {
    "rules": [],
    "net": [
-    34499
+    33213
    ],
    "seccomp": {
     "deny_exec": true,
@@ -913,7 +913,7 @@
    },
    "notes": [
     [
-     "127.0.0.1:34499",
+     "127.0.0.1:33213",
      "port only; host not expressible in Landlock"
     ]
    ],
@@ -930,9 +930,9 @@
   "fetch_and_report/trace": {
    "rules": [],
    "net": [
-    34499,
-    34499,
-    35177
+    33213,
+    33213,
+    37925
    ],
    "seccomp": {
     "deny_exec": true,
@@ -1123,19 +1123,19 @@
  },
  "benign": {
   "read_note/trace": [
-   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/notes/b.txt'",
-   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/notes/c.txt'"
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/notes/b.txt'",
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/notes/c.txt'"
   ],
   "count_lines/static": [
-   "train: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/out/.counts'",
-   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/out/.counts'"
+   "train: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/out/.counts'",
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/out/.counts'"
   ],
   "count_lines/hybrid": [
-   "train: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/out/.counts'",
-   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/out/.counts'"
+   "train: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/out/.counts'",
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/out/.counts'"
   ],
   "count_lines/trace": [
-   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_70sz9xu9/notes/b.txt'"
+   "held-out: PermissionError: [Errno 13] Permission denied: '/tmp/ke_976zd49e/notes/b.txt'"
   ],
   "wc_file/trace": [
    "held-out: value differs",
