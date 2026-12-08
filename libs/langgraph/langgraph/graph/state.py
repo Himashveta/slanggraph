@@ -1233,6 +1233,10 @@ class StateGraph(Generic[StateT, ContextT, InputT, OutputT]):
             CompiledStateGraph: The compiled `StateGraph`.
         """
         checkpointer = ensure_valid_checkpointer(checkpointer)
+        # slangGraph-cache-security-patch: scope the node cache to the Cedar policy digest
+        if security is not None and cache is not None:
+            from langgraph._internal._security_cache import scope_cache_to_policy
+            cache = scope_cache_to_policy(cache, security)
         if security is not None:
             configure_graph = getattr(security, "configure_graph", None)
             if not callable(configure_graph):

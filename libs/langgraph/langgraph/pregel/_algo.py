@@ -668,6 +668,11 @@ def prepare_single_task(
                     cache_policy = proc.cache_policy or cache_policy
                     if cache_policy:
                         args_key = cache_policy.key_func(val)
+                        # slangGraph-cache-security-patch: key by the bound principal
+                        _sg_principal = configurable.get("__principal__")
+                        if _sg_principal is not None:
+                            from langgraph._internal._security_cache import scope_cache_key
+                            args_key = scope_cache_key(args_key, _sg_principal)
                         cache_key = CacheKey(
                             (
                                 CACHE_NS_WRITES,
