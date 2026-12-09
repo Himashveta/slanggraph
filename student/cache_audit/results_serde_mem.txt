@@ -1,0 +1,12 @@
+=== 1. allow-list enforcement on the cache path ===
+allowed msgpack modules: True
+reload of non-allow-listed type: rebuilt as __main__.Marker
+warnings raised: none
+
+=== 2. memory growth, InMemoryCache, ttl=None ===
+alice 100 distinct requests: cache entries= 100  authz artifacts kept= 100  heap +592 KiB
+alice 200 distinct requests: cache entries= 200  authz artifacts kept= 200  heap +819 KiB
+alice 300 distinct requests: cache entries= 300  authz artifacts kept= 300  heap +1010 KiB
+bob   100 distinct requests: cache entries= 100  authz artifacts kept= 100  heap +169 KiB
+bob   200 distinct requests: cache entries= 200  authz artifacts kept= 200  heap +239 KiB
+bob   300 distinct requests: cache entries= 300  authz artifacts kept= 300  heap +352 KiB

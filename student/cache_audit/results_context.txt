@@ -1,0 +1,8 @@
+
+=== node cache OFF ===
+tenant-a: got 'TENANT-A-SECRET'    node ran=1  
+tenant-b: got 'tenant-b-data'      node ran=1  
+
+=== node cache ON ===
+tenant-a: got 'TENANT-A-SECRET'    node ran=1  
+tenant-b: got 'TENANT-A-SECRET'    node ran=0  <-- CROSS-TENANT LEAK

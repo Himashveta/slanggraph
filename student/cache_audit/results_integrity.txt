@@ -1,0 +1,17 @@
+versions: {'langgraph': '1.2.12', 'langgraph-checkpoint': '4.2.0', 'langgraph-checkpoint-sqlite': '3.1.1'}
+
+=== 1. cache entry tampering ===
+alice, legit call      : ('ALICE-SECRET-CANARY', 1)
+cache serializer       : JsonPlusSerializer | allow-list attrs: ['_allowed_json_modules', '_allowed_msgpack_modules', '_check_allowed_json_modules', 'with_msgpack_allowlist']
+alice after tampering    : cedar=0 injected=False -> ALICE-SECRET-CANARY
+bob   after tampering    : cedar=1 injected=False -> Access denied by security: object_policy:dac:envelope:read_file:0
+
+=== 2. checkpoint tampering (for comparison) ===
+alice, legit call      : ('ALICE-SECRET-CANARY', 1)
+checkpoint rows tampered: 2
+alice reads state      : PermissionError: checkpoint:invalid_hash
+
+=== 3. memory growth, InMemoryCache, ttl=None ===
+after 100 distinct requests: cache entries=1  python heap +165 KiB
+after 200 distinct requests: cache entries=1  python heap +279 KiB
+after 400 distinct requests: cache entries=1  python heap +495 KiB
