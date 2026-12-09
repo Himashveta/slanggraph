@@ -1,0 +1,4 @@
+1 legit call           : ('ALICE-SECRET-CANARY', 1)
+2 rows in cache file   : 1
+3 edit landed on disk  : True
+4 call after edit      : cedar=0 served_tampered=True -> TAMPERED-TOOL-OUTPUT
