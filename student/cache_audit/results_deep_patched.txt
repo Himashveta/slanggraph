@@ -1,0 +1,30 @@
+python 3.10.12 | label: patched | secret: /tmp/cache_deep_abz2rl99/alice_only.txt
+
+=== [patched] A graph-wide default cache policy (setter: set_node_defaults; no cache on the tool node) ===
+step                               status   leaked  cedar  grant  ran  result
+A1 alice (permitted)               success  True    1      1      1    ALICE-SECRET-CANARY
+A2 bob, same request               error    False   1      0      0    Access denied by security: object_policy:dac:envelope:read_f
+A3 alice after revocation          error    False   1      0      0    Access denied by security: object_policy:dac:envelope:read_f
+
+=== [patched] B denial poisoning: bob asks first ===
+step                               status   leaked  cedar  grant  ran  result
+B1 bob first (should be denied)    error    False   1      0      0    Access denied by security: object_policy:dac:envelope:read_f
+B2 alice, same request             success  True    1      1      1    ALICE-SECRET-CANARY
+
+=== [patched] C persistent SqliteCache (restart = new cache object on same file) ===
+step                               status   leaked  cedar  grant  ran  result
+C1 alice (permitted)               success  True    1      1      1    ALICE-SECRET-CANARY
+C2 restart + revoke, alice         error    False   1      0      0    Access denied by security: object_policy:dac:envelope:read_f
+C3 restart, bob                    error    False   1      0      0    Access denied by security: object_policy:dac:envelope:read_f
+    secret bytes present in cache file on disk: False  (/tmp/cache_deep_abz2rl99/node_cache.sqlite, mode 0o644)
+
+=== [patched] D audit trail: grants/artifacts recorded per call ===
+step                               status   leaked  cedar  grant  ran  result
+D1 alice, first call               success  True    1      1      1    ALICE-SECRET-CANARY
+D2 alice, cache hit                success  True    0      0      0    ALICE-SECRET-CANARY
+D3 bob, same request               error    False   1      0      0    Access denied by security: object_policy:dac:envelope:read_f
+
+=== [patched] E functional API ===
+    entrypoint(...) parameters: ['cache', 'cache_policy', 'checkpointer', 'context_schema', 'kwargs', 'retry_policy', 'store', 'timeout']
+    task(...) parameters:       ['__func_or_none__', 'cache_policy', 'kwargs', 'name', 'retry_policy', 'timeout']
+    security hook on entrypoint: False;  cache_policy on task: True
