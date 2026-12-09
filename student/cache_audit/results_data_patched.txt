@@ -1,0 +1,24 @@
+python 3.10.12 | label: patched
+
+=== [patched] O existence oracle on the error-handler path (Cedar) ===
+  [patched] O  bob, fresh cache (nobody asked yet)    ran=-  out='answered AIMessage:,ToolMessage:error' 
+  [patched] O  alice asks                             ran=-  out='answered AIMessage:,ToolMessage:success' 
+  [patched] O  bob, same request after alice          ran=-  out='answered AIMessage:,ToolMessage:error' <- differs from row 1 => bob learns alice asked
+
+=== [patched] S output depends on the Store; key does not ===
+  [patched] S  first read                             ran=1  out='v1-contents'                      
+  [patched] S  after Store updated to v2              ran=0  out='v1-contents'                      <- v1 => stale
+  [patched] S  after Store entry deleted              ran=0  out='v1-contents'                      <- value => deleted data served
+
+=== [patched] V node code changes across a restart (SqliteCache) ===
+  [patched] V  deploy v1                              ran=1  out='computed-by-v1'                   
+  [patched] V  restart, deploy v2 (same fn name)      ran=0  out='computed-by-v1'                   <- v1 => old code's answer
+  [patched] V  restart, v3 renamed function           ran=1  out='computed-by-v3'                   
+
+=== [patched] T same input on two threads (with checkpointer) ===
+  [patched] T  thread A                               ran=1  out='answer-for-x'                     
+  [patched] T  thread B, same input                   ran=0  out='answer-for-x'                     <- ran=0 => shared across conversations
+
+=== [patched] P side-effecting node: does a hit claim an effect that did not happen? ===
+  [patched] P  first send                             ran=1  out='sent invoice-42'                  ledger lines=1
+  [patched] P  second send (retry)                    ran=0  out='sent invoice-42'                  ledger lines=1  <- out says sent, ledger unchanged

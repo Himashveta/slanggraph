@@ -1,0 +1,10 @@
+
+alice: cedar=1 ran=1 messages=2
+   AIMessage    status=-        content=''
+   ToolMessage  status=success  content='ALICE-SECRET-CANARY'
+
+alice: cedar=0 ran=0 messages=1
+   AIMessage    status=-        content=''
+
+bob: cedar=0 ran=0 messages=1
+   AIMessage    status=-        content=''
