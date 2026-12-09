@@ -1,0 +1,5 @@
+1 legit call             : ('ALICE-SECRET-CANARY', 1)
+2 repeat (cache hit)     : ('ALICE-SECRET-CANARY', 0) (expect cedar=0: caching still works)
+3 entries edited on disk : 1
+4 call after edit        : cedar=1 served_tampered=False -> ALICE-SECRET-CANARY
+   expected with v2: cedar=1, served_tampered=False (bad MAC => miss => Cedar runs)

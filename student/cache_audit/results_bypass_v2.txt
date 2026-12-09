@@ -1,0 +1,17 @@
+python 3.10.12 | secret file: /tmp/cache_audit_1nul85v_/alice_only.txt
+
+=== CONTROL: no node cache ===
+step                         status   secret leaked  Cedar calls  tool ran  result
+1 alice, permitted           success  True           1            1         ALICE-SECRET-CANARY
+1b alice repeats             success  True           1            1         ALICE-SECRET-CANARY
+2 bob, never permitted       error    False          1            0         Access denied by security: object_policy:dac:envelope:read_file:0
+3 alice after revocation     error    False          1            0         Access denied by security: object_policy:dac:envelope:read_file:0
+4 bob, new call id           error    False          1            0         Access denied by security: object_policy:dac:envelope:read_file:0
+
+=== TEST: node cache_policy=CachePolicy() ===
+step                         status   secret leaked  Cedar calls  tool ran  result
+1 alice, permitted           success  True           1            1         ALICE-SECRET-CANARY
+1b alice repeats             success  True           0            0         ALICE-SECRET-CANARY
+2 bob, never permitted       error    False          1            0         Access denied by security: object_policy:dac:envelope:read_file:0
+3 alice after revocation     error    False          1            0         Access denied by security: object_policy:dac:envelope:read_file:0
+4 bob, new call id           error    False          1            0         Access denied by security: object_policy:dac:envelope:read_file:0
