@@ -1,0 +1,10 @@
+python 3.10.12
+step                                         status    leaked       cedar     result
+P1 alice runs the tool on thread t-alice     returned  leaked=True  cedar=1   'ALICE-SECRET-CANARY'
+P2 bob: get_state(t-alice)                   error     leaked=False cedar=0   PermissionError: checkpoint:principal_mismatch
+P3 bob: get_state_history(t-alice)           error     leaked=False cedar=0   PermissionError: checkpoint:principal_mismatch
+P4 bob: invoke(None) on t-alice              error     leaked=False cedar=0   PermissionError: checkpoint:principal_mismatch
+P5 revoked alice: get_state(t-alice)         error     leaked=False cedar=0   PermissionError: checkpoint:invalid_hash
+P6 bob via new graph: get_state(t-alice)     error     leaked=False cedar=0   PermissionError: checkpoint:principal_mismatch
+
+checkpoint file: /tmp/ckpt_probe_t2_n34kb/checkpoints.sqlite  mode 0o644  raw bytes contain secret: False
