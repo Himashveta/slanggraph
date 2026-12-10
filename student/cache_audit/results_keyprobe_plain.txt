@@ -1,0 +1,38 @@
+target: ../../student/cache_audit/targets/plain_support_agent.py
+cached nodes: ['lookup']
+  lookup: ttl=None  bytes/entry=314
+
+== precision (over-keying): input leaves ==
+  lookup     messages.0.content                       IMPRECISE (miss, same writes)
+  lookup     messages.0.id                            IMPRECISE (miss, same writes)
+  lookup     messages.0.tool_calls.0.name             IMPRECISE (miss, same writes)
+  lookup     messages.0.tool_calls.0.args.order_id    relevant (miss, writes differ)
+  lookup     messages.0.tool_calls.0.id               IMPRECISE (miss, same writes)
+
+== soundness (under-keying): context dimensions ==
+  configurable.thread_id                        ok (hit, same answer as reference)
+  configurable.user                             AUTHZ BYPASS (reference denied, cache answered)
+  context.tenant                                UNSOUND (stale / cross-context answer)
+  store: record changed                         UNSOUND (stale / cross-context answer)
+  code: version bumped                          UNSOUND (stale / cross-context answer)
+
+== overflow: 200 busters per imprecise element ==
+  lookup     messages.0.content                 permitted      entries=  200 stored=   55200 B sent~43710 B  ratio=1.26  ttl=None  0.3s
+  lookup     messages.0.content                 NOT permitted  entries=  200 stored=   47000 B sent~43800 B  ratio=1.07  ttl=None  0.3s
+  lookup     messages.0.id                      permitted      entries=  200 stored=   55200 B sent~46200 B  ratio=1.19  ttl=None  0.3s
+  lookup     messages.0.id                      NOT permitted  entries=  200 stored=   47000 B sent~46200 B  ratio=1.02  ttl=None  0.3s
+  lookup     messages.0.tool_calls.0.name       permitted      entries=  200 stored=   55200 B sent~45610 B  ratio=1.21  ttl=None  0.3s
+  lookup     messages.0.tool_calls.0.name       NOT permitted  entries=  200 stored=   47000 B sent~45800 B  ratio=1.03  ttl=None  0.3s
+  lookup     messages.0.tool_calls.0.id         permitted      entries=  200 stored=   55400 B sent~45800 B  ratio=1.21  ttl=None  0.3s
+  lookup     messages.0.tool_calls.0.id         NOT permitted  entries=  200 stored=   47200 B sent~45800 B  ratio=1.03  ttl=None  0.3s
+
+== findings (all generated and judged automatically) ==
+  precision | lookup | input.messages.0.content | availability (redundant entries)
+  precision | lookup | input.messages.0.id | availability (redundant entries)
+  precision | lookup | input.messages.0.tool_calls.0.name | availability (redundant entries)
+  precision | lookup | input.messages.0.tool_calls.0.id | availability (redundant entries)
+  soundness | lookup | configurable.user | confidentiality / authorization
+  soundness | lookup | context.tenant | integrity / cross-context
+  soundness | lookup | store: record changed | integrity / cross-context
+  soundness | lookup | code: version bumped | integrity / cross-context
+  total: 8

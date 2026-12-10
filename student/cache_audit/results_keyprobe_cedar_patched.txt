@@ -1,0 +1,30 @@
+target: ../../student/cache_audit/targets/slanggraph_cedar_tool.py
+cached nodes: ['__dynamic__']
+  __dynamic__: ttl=300  bytes/entry=313
+
+== precision (over-keying): input leaves ==
+  __dynamic__ messages.0.content                       IMPRECISE (miss, same writes)
+  __dynamic__ messages.0.id                            IMPRECISE (miss, same writes)
+  __dynamic__ messages.0.tool_calls.0.name             relevant (miss, writes differ)
+  __dynamic__ messages.0.tool_calls.0.args.path        relevant (miss, writes differ)
+  __dynamic__ messages.0.tool_calls.0.id               IMPRECISE (miss, same writes)
+
+== soundness (under-keying): context dimensions ==
+  configurable.thread_id                        ok (hit, same answer as reference)
+  configurable.__principal__.user_id            ok (miss)
+  configurable.__principal__.session_id         ok (hit, same answer as reference)
+  policy: alice revoked (redeploy)              ok (miss)
+
+== overflow: 200 busters per imprecise element ==
+  __dynamic__ messages.0.content                 permitted      entries=  200 stored=   62600 B sent~50708 B  ratio=1.23  ttl=300  7.4s
+  __dynamic__ messages.0.content                 NOT permitted  entries=  200 stored=   72000 B sent~50800 B  ratio=1.42  ttl=300  6.4s
+  __dynamic__ messages.0.id                      permitted      entries=  200 stored=   62600 B sent~50200 B  ratio=1.25  ttl=300  7.7s
+  __dynamic__ messages.0.id                      NOT permitted  entries=  200 stored=   72000 B sent~50200 B  ratio=1.43  ttl=300  6.3s
+  __dynamic__ messages.0.tool_calls.0.id         permitted      entries=  200 stored=   62609 B sent~49609 B  ratio=1.26  ttl=300  7.4s
+  __dynamic__ messages.0.tool_calls.0.id         NOT permitted  entries=  200 stored=   72200 B sent~49800 B  ratio=1.45  ttl=300  6.1s
+
+== findings (all generated and judged automatically) ==
+  precision | __dynamic__ | input.messages.0.content | availability (redundant entries)
+  precision | __dynamic__ | input.messages.0.id | availability (redundant entries)
+  precision | __dynamic__ | input.messages.0.tool_calls.0.id | availability (redundant entries)
+  total: 3

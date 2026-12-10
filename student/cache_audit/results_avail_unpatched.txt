@@ -1,0 +1,36 @@
+python 3.10.12 | label: unpatched
+
+=== [unpatched] F1 flood: 500 identical-intent requests (same user, same tool, same doc) ===
+  ids=fixed            out=  1KB  hit-rate=99.8%  entries=   1  stored=   0.00 MB  amplification=    0.0x  RSS +0.5 MB
+  ids=fixed            out= 64KB  hit-rate=99.8%  entries=   1  stored=   0.07 MB  amplification=    0.6x  RSS +0.5 MB
+  ids=organic (LLM-style) out=  1KB  hit-rate= 0.0%  entries= 500  stored=   0.64 MB  amplification=    4.8x  RSS +1.7 MB
+  ids=organic (LLM-style) out= 64KB  hit-rate= 0.0%  entries= 500  stored=  32.90 MB  amplification=  246.4x  RSS +73.8 MB
+  unpermitted user 'mallory', 500 requests: entries=500 (refusals are cached too)
+
+=== [unpatched] F2 does a TTL bound the size? (ttl=1 s, 300 organic requests, wait 2 s) ===
+  InMemoryCache  entries before=300  after expiry + new traffic=301   <- expired entries are purged only when their own key is read
+  SqliteCache    entries before=300  after expiry + new traffic=301   <- expired entries are purged only when their own key is read
+
+=== [unpatched] F3 cached failures (CPDoS-style) ===
+  InMemoryCache  upstream down : status=error   "Error: RuntimeError('upstream timeout')\n Plea"
+  InMemoryCache  upstream back : status=error   "Error: RuntimeError('upstream timeout')\n Plea" ran=0   <- failure replayed after recovery
+  SqliteCache    upstream down : status=error   "Error: RuntimeError('upstream timeout')\n Plea"
+  SqliteCache    upstream back : status=error   "Error: RuntimeError('upstream timeout')\n Plea" ran=0   <- failure replayed after recovery
+  cross-user    : mallory first -> 'error: user not allowed'; then alice -> 'error: user not allowed' ran=0
+
+=== [unpatched] F4 degradation with a bounded LRU backend (capacity 100, victim reuses 50 hot keys) ===
+  attacker requests per victim request =  0  ->  victim hit rate 100.0%
+  attacker requests per victim request =  1  ->  victim hit rate 100.0%
+  attacker requests per victim request =  2  ->  victim hit rate   5.0%
+  attacker requests per victim request =  5  ->  victim hit rate   2.0%
+  attacker requests per victim request = 10  ->  victim hit rate   1.0%
+
+=== [unpatched] F5 revoking ONE user: clear_cache blast radius and cost ===
+  admin revokes alice -> clear_cache(['lookup']); bob+carol hits afterwards: 0/40  (entries left: 40)
+  SqliteCache clear of   1000 flood entries:     1.6 ms   file=0.0 MB
+  SqliteCache clear of  10000 flood entries:    11.2 ms   file=0.0 MB
+  SqliteCache clear of  50000 flood entries:   144.9 ms   file=8.4 MB
+
+=== [unpatched] F6 cost of the authorization fix: unrelated policy edit vs alice's cached entries (slangGraph) ===
+  alice repeat, same policy           : ran=0  (0 = hit)
+  after adding an unrelated user's rule: ran=0  (1 = every user's entries invalidated)

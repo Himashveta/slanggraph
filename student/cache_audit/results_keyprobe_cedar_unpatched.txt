@@ -1,0 +1,32 @@
+target: ../../student/cache_audit/targets/slanggraph_cedar_tool.py
+cached nodes: ['tools']
+  tools: ttl=None  bytes/entry=240
+
+== precision (over-keying): input leaves ==
+  tools      messages.0.content                       IMPRECISE (miss, same writes)
+  tools      messages.0.id                            IMPRECISE (miss, same writes)
+  tools      messages.0.tool_calls.0.name             relevant (miss, writes differ)
+  tools      messages.0.tool_calls.0.args.path        relevant (miss, writes differ)
+  tools      messages.0.tool_calls.0.id               IMPRECISE (miss, same writes)
+
+== soundness (under-keying): context dimensions ==
+  configurable.thread_id                        ok (hit, same answer as reference)
+  configurable.__principal__.user_id            AUTHZ BYPASS (reference denied, cache answered)
+  configurable.__principal__.session_id         ok (hit, same answer as reference)
+  policy: alice revoked (redeploy)              AUTHZ BYPASS (reference denied, cache answered)
+
+== overflow: 200 busters per imprecise element ==
+  tools      messages.0.content                 permitted      entries=  200 stored=   48000 B sent~50708 B  ratio=0.95  ttl=None  7.5s
+  tools      messages.0.content                 NOT permitted  entries=  200 stored=   57200 B sent~50800 B  ratio=1.13  ttl=None  6.3s
+  tools      messages.0.id                      permitted      entries=  200 stored=   48000 B sent~50200 B  ratio=0.96  ttl=None  7.6s
+  tools      messages.0.id                      NOT permitted  entries=  200 stored=   57200 B sent~50200 B  ratio=1.14  ttl=None  6.3s
+  tools      messages.0.tool_calls.0.id         permitted      entries=  200 stored=   48009 B sent~49609 B  ratio=0.97  ttl=None  7.6s
+  tools      messages.0.tool_calls.0.id         NOT permitted  entries=  200 stored=   57400 B sent~49800 B  ratio=1.15  ttl=None  6.3s
+
+== findings (all generated and judged automatically) ==
+  precision | tools | input.messages.0.content | availability (redundant entries)
+  precision | tools | input.messages.0.id | availability (redundant entries)
+  precision | tools | input.messages.0.tool_calls.0.id | availability (redundant entries)
+  soundness | tools | configurable.__principal__.user_id | confidentiality / authorization
+  soundness | tools | policy: alice revoked (redeploy) | confidentiality / authorization
+  total: 5
