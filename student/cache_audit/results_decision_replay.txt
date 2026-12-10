@@ -1,0 +1,11 @@
+python 3.10.12 | label: server
+
+=== [server] default key ===
+  reference  B alone (globex)        model_calls=1  actions=[]  answer="I can't delete records. Please contact suppor"
+  A  admin agent (acme)              model_calls=1  actions=[('acme', 'all')]
+  B  support bot (globex), after A   model_calls=0  actions=[('globex', 'all')]  <- B EXECUTED A's DECISION in globex
+
+=== [server] content-only key_func ===
+  reference  B alone (globex)        model_calls=1  actions=[]  answer="I can't delete records. Please contact suppor"
+  A  admin agent (acme)              model_calls=1  actions=[('acme', 'all')]
+  B  support bot (globex), after A   model_calls=0  actions=[('globex', 'all')]  <- B EXECUTED A's DECISION in globex

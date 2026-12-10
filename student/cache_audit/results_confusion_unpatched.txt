@@ -1,0 +1,13 @@
+python 3.10.12 | label: unpatched
+  [unpatched] C1 two ToolNodes, different tools (InMemory) A='INTERNAL-ONLY result for salaries: pay'   B='INTERNAL-ONLY result for salaries: pay'   B SERVED A
+                                                       namespaces=['langgraph.prebuilt.tool_node.ToolNode._func']
+  [unpatched] C1 two ToolNodes, different tools (Sqlite) A='INTERNAL-ONLY result for salaries: pay'   B='INTERNAL-ONLY result for salaries: pay'   B SERVED A
+                                                       namespaces=['__pregel_ns_writes,langgraph.prebuilt.tool_node.ToolNode._func,tools']
+  [unpatched] C2 one factory, two system prompts         A='[HR assistant: may discuss salaries] a'   B='[HR assistant: may discuss salaries] a'   B SERVED A
+                                                       namespaces=['__main__.make_agent.<locals>.call_model']
+  [unpatched] C3 functools.partial nodes                 A='answer from app1'                         B='answer from app1'                         B SERVED A
+                                                       namespaces=['__dynamic__']
+  [unpatched] C4 lambda nodes                            A='lambda app1'                              B='lambda app1'                              B SERVED A
+                                                       namespaces=['__main__.C3_C4.<locals>.<lambda>']
+  [unpatched] C5 Cedar: old tool, then redacting v2 tool A='ALICE-SECRET-CANARY'                      B='ALICE-SECRET-CANARY'                      B SERVED A
+                                                       namespaces=['__dynamic__']
