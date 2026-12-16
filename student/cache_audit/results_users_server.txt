@@ -1,0 +1,8 @@
+versions: {'langgraph': '1.3.3', 'langgraph-api': '0.20.4', 'langgraph-cli': '0.5.2', 'langgraph-sdk': '0.4.17'}
+server: http://127.0.0.1:36429
+graph                alice gets             bob gets (tool ran for)                  bob repeat (hit?)
+u_shared             ALICE-PRIVATE-NOTE     ALICE-PRIVATE-NOTE ran=[]                hit  <- LEAK
+u_factory_assistant  ALICE-PRIVATE-NOTE     ALICE-PRIVATE-NOTE ran=[]                hit  <- LEAK
+u_factory_user       ALICE-PRIVATE-NOTE     BOB-PRIVATE-NOTE ran=['bob']             hit
+u_stamp_user         ALICE-PRIVATE-NOTE     BOB-PRIVATE-NOTE ran=['bob']             hit
+--- server events ---

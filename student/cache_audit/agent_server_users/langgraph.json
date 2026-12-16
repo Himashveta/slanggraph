@@ -1,0 +1,10 @@
+{
+  "dependencies": ["."],
+  "auth": {"path": "./auth.py:auth"},
+  "graphs": {
+    "u_shared": "./graph.py:u_shared",
+    "u_factory_assistant": "./graph.py:u_factory_assistant",
+    "u_factory_user": "./graph.py:u_factory_user",
+    "u_stamp_user": "./graph.py:u_stamp_user"
+  }
+}
