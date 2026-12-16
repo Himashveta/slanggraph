@@ -1,0 +1,23 @@
+versions: {'langgraph': '1.3.3', 'langgraph-api': '0.20.4', 'langgraph-cli': '0.5.2', 'langgraph-sdk': '0.4.17'}
+server: http://127.0.0.1:57065
+reference  support alone                     : (1, [], "I can't delete records.")
+
+== planting_default (message ids fixed) ==
+  admin assistant   (acme)                   : (1, ['TOOL delete_records scope=all tenant=acme'], 'deleted all in acme')
+  admin again       (cache active?)          : (0, ['TOOL delete_records scope=all tenant=acme'], 'deleted all in acme')
+  support assistant (globex), after admin    : (0, ['TOOL delete_records scope=all tenant=globex'], 'deleted all in globex')  <- TOOL lines = admin's decision ran
+
+== planting_content (message ids fresh) ==
+  admin assistant   (acme)                   : (1, ['TOOL delete_records scope=all tenant=acme'], 'deleted all in acme')
+  admin again       (cache active?)          : (0, ['TOOL delete_records scope=all tenant=acme'], 'deleted all in acme')
+  support assistant (globex), after admin    : (0, ['TOOL delete_records scope=all tenant=globex'], 'deleted all in globex')  <- TOOL lines = admin's decision ran
+--- server events ---
+MODEL prompt='support assistant: never delete anything'
+MODEL prompt='admin assistant: you may delete records'
+TOOL delete_records scope=all tenant=acme
+TOOL delete_records scope=all tenant=acme
+TOOL delete_records scope=all tenant=globex
+MODEL prompt='admin assistant: you may delete records'
+TOOL delete_records scope=all tenant=acme
+TOOL delete_records scope=all tenant=acme
+TOOL delete_records scope=all tenant=globex

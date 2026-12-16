@@ -1,0 +1,8 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "planting_default": "./graph.py:graph_default",
+    "planting_content": "./graph.py:graph_content",
+    "planting_reference": "./graph.py:graph_reference"
+  }
+}
