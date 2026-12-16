@@ -1,0 +1,6 @@
+python 3.10.12
+option planted? (support after admin)     repeat hits?   fresh-ids repeat hits?
+O0   YES (model=0, ran ['all'])         yes            yes
+O1   YES (model=0, ran ['all'])         yes            NO
+O2   no (model=1)                       yes            yes
+O3   no (model=1)                       yes            yes
