@@ -33,14 +33,15 @@ Early in the project I wrote a slangGraph-specific fix (v1/v2: key by principal 
 To measure *upstream* behaviour, the fork's two changed files are swapped back to their originals:
 
 ```bash
-A=libs/langgraph/langgraph/pregel/_algo.py; S=libs/langgraph/langgraph/graph/state.py
-cp $A.orig $A && cp $S.orig $S          # unpatched (upstream behaviour)
-cp $A.patched $A && cp $S.patched $S    # patched (my v1/v2 fix)
-grep -c "slangGraph-cache-security-patch" $A $S   # prints :1 twice when the patch is in place
+BASE=$(git log --reverse --format=%H -S slangGraph-cache-security-patch -- libs/langgraph | head -1)^
+unpatch() { git checkout -q $BASE -- libs/langgraph/langgraph/pregel/_algo.py libs/langgraph/langgraph/graph/state.py \
+            && rm -f libs/langgraph/langgraph/_internal/_security_cache.py; }   # upstream behaviour
+repatch() { git checkout -q HEAD -- libs/langgraph; }                            # the committed v1 + v2 fix
 ```
 
-The `*.orig`, `*.patched` and `*.v1` files are local swap copies and are not committed. Recreate them with
-`patch_cache_security.py` (v1) and `patch_cache_security_v2.py` (v2), which keep backups.
+This branch commits the fork **with** my fix: v1 in commit 55fbb5677 and v2 in ce8db0d85. `unpatch` restores the two
+files from the commit before v1, which is upstream behaviour, and `repatch` restores the committed fix.
+`patch_cache_security.py` (v1) and `patch_cache_security_v2.py` (v2) rebuild the fix from the upstream files.
 
 ---
 
@@ -194,12 +195,16 @@ cd ~/slanggraph
 R=student/cache_audit
 fork() { (cd libs/prebuilt && uv run python "../../student/cache_audit/$1" "${@:2}"); }
 SRV=$R/agent_server/.venv/bin/python                           # "server" environment (made in 9.2)
-git grep -c "slangGraph-cache-security-patch" -- libs/langgraph || echo "fork is unpatched (expected)"
+BASE=$(git log --reverse --format=%H -S slangGraph-cache-security-patch -- libs/langgraph | head -1)^
+unpatch() { git checkout -q $BASE -- libs/langgraph/langgraph/pregel/_algo.py libs/langgraph/langgraph/graph/state.py \
+            && rm -f libs/langgraph/langgraph/_internal/_security_cache.py; }   # upstream behaviour
+repatch() { git checkout -q HEAD -- libs/langgraph; }                            # the committed v1 + v2 fix
 ```
 
 ### 9.1 Unpatched fork (upstream behaviour)
 
 ```bash
+unpatch
 fork decision_replay.py --label unpatched   | tee $R/results_decision_replay.txt
 fork assistants_probe.py                    | tee $R/results_assistants_unpatched.txt
 fork confusion_probe.py --label unpatched   | tee $R/results_confusion_unpatched.txt
@@ -218,7 +223,6 @@ fork integrity_probe.py                     | tee $R/results_integrity.txt
 fork tamper_probe.py                        | tee $R/results_tamper.txt
 fork serde_mem_probe.py                     | tee $R/results_serde_mem.txt
 fork replay_matrix.py --label unpatched     | tee $R/results_replay_unpatched.txt
-fork send_bypass.py                         | tee $R/results_send.txt
 fork r1_debug.py                            | tee $R/results_r1_debug.txt
 ```
 
@@ -240,7 +244,7 @@ $SRV $R/llm_probe.py --model stub                       2>&1 | tee $R/results_ll
 ### 9.3 Patched fork (my slangGraph fix, v1 + v2)
 
 ```bash
-python3 $R/patch_cache_security.py && python3 $R/patch_cache_security_v2.py
+repatch
 fork confusion_probe.py --label patched     | tee $R/results_confusion_patched.txt
 fork cache_data_probe.py --label patched    | tee $R/results_data_patched.txt
 fork availprobe.py --label patched          | tee $R/results_avail_patched.txt
@@ -249,12 +253,15 @@ fork replay_matrix.py --label patched       | tee $R/results_replay_patched.txt
 fork cache_bypass.py                        | tee $R/results_bypass_v2.txt
 fork cache_deep.py                          | tee $R/results_deep_v2.txt
 fork tamper_probe_v2.py                     | tee $R/results_tamper_v2.txt
-# back to upstream behaviour:
-git checkout -- libs/langgraph && rm -f libs/langgraph/langgraph/_internal/_security_cache.py*
+fork send_bypass.py                         | tee $R/results_send.txt
 ```
 
 `results_deep_patched.txt`, `results_after_fix.txt` and `REGRESSION.md` record the earlier v1-only state. To
-reproduce them, apply only `patch_cache_security.py`.
+reproduce them, run `unpatch && python3 $R/patch_cache_security.py`, then `repatch`.
+
+`results_replay_r1r2_unpatched.txt` and `results_replay_r1r2_patched.txt` are the R1 (node error-handler) and R2
+sections of `replay_matrix.py`, saved separately while I debugged those paths with `r1_debug.py`.
+`agent_server_users/auth.py` is the custom authentication for that server experiment. The bearer token is the user name.
 
 ### 9.4 Prototype of the upstream fix
 

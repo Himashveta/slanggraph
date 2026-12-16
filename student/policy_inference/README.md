@@ -6,6 +6,8 @@ on generated hostile inputs.
 
 ## What it does, in order
 
+The modules below live in `engine/`. `infer.py` runs them in this order.
+
 1. **analyze.py** parses a tool with `ast`, finds its side effects (sinks: `open`, `Path.*`,
    `os.open`, `subprocess`, `urlopen`, injected `Database`/`Mailer`/... methods, module-level
    state) and records how each resource is built from the parameters (direct, join, f-string,
@@ -109,3 +111,13 @@ Running the engine on the `kernel_enforce` tools exposed four limits; each is no
 
 Config constants (`${VAR}`) must be bound to deployment values before the manifest is parsed by slangGraph.
 `criteria45.py` prints success criteria 4 (spellings -> one selector) and 5 (bad input fails closed) for every normalizer.
+
+## Supporting files
+
+| File | Role |
+|---|---|
+| `review_gt.py` | interactive review of `ground_truth.json`: shows each tool's source beside its entry, records accept/replace/notes (`python3 review_gt.py`) |
+| `normalizers/parent_realpath.py` | generated parent-directory write normalizer used by the manifests |
+| `scripts/explore.py`, `scripts/explore2.py` | early checks of slangGraph's `.slp` parser on `corpus/`, used while designing the engine |
+| `scripts/show_tool.py` | prints selected functions of a file without docstrings (`python3 scripts/show_tool.py FILE [NAME ...]`) |
+| `scripts/write_file_experiment.py` | the experiment behind the parent-directory normalizer |

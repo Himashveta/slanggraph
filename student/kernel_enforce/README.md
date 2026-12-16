@@ -82,3 +82,22 @@ been applied, so you don't need to run them.
 - Landlock restricts the *process*, applied here per call in a fresh child. A long-lived worker would need one policy for
   the union of all its tools.
 - `exec` grants imply a baseline (`/bin/sh`, libraries, `/dev/null`); that baseline is excluded from residual counts.
+
+## More experiments and supporting files
+
+These also run from the fork environment, using the `sg` helper defined above:
+
+```bash
+sg audit/run_audit.py sql mail net fs | tee $K/audit/results_audit.txt    # backend-grounded audit per object class
+sg diff/normalizer_diff.py            # slangGraph's real normalizers vs what SQLite / email parsing act on
+sg diff/sql_differential.py           # the sql class alone: Cedar's selector vs tables SQLite really reads
+```
+
+| File | Role |
+|---|---|
+| `heldout_tools.py`, `heldout.slp`, `heldout_cases.json` | held-out tools, manifests and cases, with predictions written and committed **before** any run |
+| `results_heldout_prereg.txt` | first run of `eval_heldout.py` on the pre-registered predictions |
+| `results_heldout_postfix.txt` | the same evaluation after the fixes that run motivated; `results_heldout.txt` is the latest run |
+| `sg_harness.py`, `slang_pinned.py` | shared setup for slangGraph's ObjectPolicyHostExecutor + Cedar; the identity-pinned enforcer and dispatcher |
+| `crosslayer.py` | which kernel mechanism closes each channel the policy cannot name, per Landlock ABI |
+| `fix310.py`, `fix_tool.py`, `fix_toolcall.py` | one-time source edits (Python 3.10 and slangGraph API changes), already applied |
