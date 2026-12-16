@@ -3,14 +3,54 @@
 **Question.** Given a tool's declared grants, what is the tightest Landlock/seccomp policy that still lets the tool work,
 how much authority does the kernel leave open anyway, and which attacks does each layer stop?
 
-## Run
-    python3 evaluate.py          # prints the three tables, writes results.json
-    python3 eval_bound.py        # decision-bound policies
-    python3 eval_net.py          # destination-pinned networking
-    python3 eval_more.py         # divergence, concurrent race, overhead (writes results_more.txt)
-    python3 -m pytest -q test_kernel.py
-Needs Linux >= 5.13 with Landlock (net rules need ABI >= 4, i.e. kernel >= 6.7). Check yours first:
-    python3 -c "import landlock; print(landlock.abi())"     # 0 = unavailable
+## Reproduce every result
+
+Run these from the repository root (`~/slanggraph`). You need Linux with Landlock: ABI ≥ 1 for files, and
+ABI ≥ 4 (kernel ≥ 6.7) for the network rules.
+
+```bash
+cd ~/slanggraph
+K=student/kernel_enforce
+python3 -c "import sys; sys.path.insert(0, '$K'); import landlock; print('Landlock ABI', landlock.abi())"   # 0 = unavailable
+(cd libs/prebuilt && uv sync)
+sg() { (cd libs/prebuilt && uv run python "../../student/kernel_enforce/$1" "${@:2}"); }
+```
+
+**Prototype experiments.** These use the standard library only and write their own result files.
+
+```bash
+python3 $K/evaluate.py      | tee $K/results.txt          # tables (1)-(3); also writes results.json
+python3 $K/eval_bound.py    | tee $K/results_bound.txt    # decision-bound policies, check-to-use race
+python3 $K/eval_net.py      | tee $K/results_net.txt      # destination-pinned networking
+python3 $K/eval_more.py                                   # writes results_more.txt
+python3 $K/mem_probe.py                                   # writes results_mem.txt
+python3 $K/eval_heldout.py                                # held-out tools; writes results_heldout.txt
+python3 $K/bridge_engine.py                               # engine -> kernel; writes results_bridge.txt
+(cd libs/prebuilt && uv run pytest -q ../../student/kernel_enforce/test_kernel.py)
+```
+
+**slangGraph's own security code (fork environment).**
+
+```bash
+sg verify_slanggraph_toctou.py      # check-to-lowering race against slangGraph's normalizer and Landlock lowering
+sg swap_matrix.py                   # substitution primitives x lowering by name vs pinned inode
+sg channels_probe.py                # channels the policy cannot name, under slangGraph's real lowering
+sg eval_slanggraph_integration.py   # end to end through ObjectPolicyHostExecutor + Cedar
+sg trace_pinned.py                  # one call traced step by step
+```
+
+**Upstream patches to slangGraph.** Each test fails before the patch and passes after it, except where the
+kernel cannot show the difference, in which case the test is skipped.
+
+```bash
+(cd libs/prebuilt && uv run pytest -q ../../student/kernel_enforce/upstream/test_slanggraph_patches.py)   # before
+python3 $K/upstream/patch_slanggraph.py && git diff --stat libs/prebuilt
+(cd libs/prebuilt && uv run pytest -q ../../student/kernel_enforce/upstream/test_slanggraph_patches.py)   # after
+git checkout -- libs/prebuilt/langgraph/prebuilt/security                                                  # undo
+```
+
+`fix_tool.py` and `fix_toolcall.py` are one-time edits to `eval_slanggraph_integration.py` that have already
+been applied, so you don't need to run them.
 
 ## Files (read in this order)
 | file | what it is |

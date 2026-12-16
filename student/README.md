@@ -29,3 +29,22 @@ environment it runs in, the result file it produced and the line to look for.
 - The cache findings affect the current LangGraph release and will be reported privately to its maintainers;
   please keep this repository private until that report is answered.
 - Use of AI assistance is described in the report's statements section.
+
+## Reproducing everything
+
+**Requirements:**
+- Linux with Landlock. Kernel 6.7 or newer is needed for the network experiments in `kernel_enforce`.
+- Python 3.10+ and [`uv`](https://docs.astral.sh/uv/).
+- `git`.
+- The Cedar CLI (`cargo install cedar-policy-cli`), for `policy_inference` and the slangGraph path.
+- No API keys and no network services: every experiment runs locally with a deterministic stand-in instead of an LLM.
+
+**Order:**
+1. `cd ~/slanggraph/libs/prebuilt && uv sync` sets up the fork environment that every folder uses.
+2. `policy_inference/`: see **Reproduce every result** in [its README](policy_inference/README.md).
+3. `kernel_enforce/`: see **Reproduce every result** in [its README](kernel_enforce/README.md).
+4. `cache_audit/`: see **section 9** of [its README](cache_audit/README.md). Steps 9.1 to 9.4 cover the fork,
+   LangGraph Server, my patch, and the upstream prototype.
+
+Every command writes the result file that the reports cite (`results_*.txt` / `results.json`). After a run,
+`git diff --stat student/` shows what changed. Only ids, temporary paths and timings should differ.

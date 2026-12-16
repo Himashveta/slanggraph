@@ -53,28 +53,33 @@ on generated hostile inputs.
 | runtime behavior within the grant | oracle.py observed effects vs expanded grant |
 | fail closed, missing authority prevents the tool running | enforce.py (`tool_body_ran`), unmapped map values in the oracle |
 
-## Run it
+## Reproduce every result
 
-    cd ~/slanggraph/libs/prebuilt
-    export PATH=$HOME/.cargo/bin:$PATH          # the real Cedar CLI must be on PATH (or pass --cedar PATH)
-    uv run python ../../student/policy_inference/infer.py            # all targets, oracle + end to end
-    uv run python ../../student/policy_inference/infer.py --no-oracle
-    uv run python ../../student/policy_inference/infer.py --file PATH/tools.py --tools f,g
-    uv run python ../../student/policy_inference/evaluate.py
-    uv run pytest ../../student/policy_inference/tests -q
+You need the real Cedar CLI (`cargo install cedar-policy-cli`) on `PATH`. Run these from `libs/prebuilt`:
 
-Output goes to `results/` (`report.md`, `report.json`, `manifests.slp`, `manifests_naive.slp`).
+```bash
+cd ~/slanggraph/libs/prebuilt && uv sync
+export PATH=$HOME/.cargo/bin:$PATH
+uv run python ../../student/policy_inference/infer.py          # all targets, oracle + end to end; writes results/
+uv run python ../../student/policy_inference/evaluate.py       # scores against ground_truth.json (13 reviewed entries)
+uv run python ../../student/policy_inference/criteria45.py     # success criteria 4 and 5 for every normalizer
+uv run pytest -q ../../student/policy_inference/tests
+```
 
-## Read this before you claim results
+`infer.py --no-oracle` runs the static analysis only. `infer.py --file PATH/tools.py --tools f,g` runs it
+on your own tools. The engine's held-out evaluation runs through the kernel layer
+(`../kernel_enforce/eval_heldout.py` and `bridge_engine.py`).
 
-* `ground_truth.json` is a **draft written from the same analysis that built the engine**.
-  Scores against it are not independent evidence. Review each tool, set `"reviewed": true`,
-  and, more importantly, write ground truth for **new tools before you run the engine on them**
-  (held-out set). Only that gives a defensible precision/recall number.
-* The oracle imports and executes tool modules. Run it only on code you trust. Filesystem
-  payloads stay inside a temporary directory; subprocess and urlopen are replaced by recorders.
+## Ground truth and safety
 
-## Known limits (say these in the report)
+* `ground_truth.json` comes from my hand analysis of each tool, and all 13 entries are reviewed (`"reviewed": true`).
+  The same analysis shaped the engine, so scores against it are not fully independent evidence. The independent
+  check is the held-out tools in `../kernel_enforce/heldout_tools.py`, which were written before any engine or
+  kernel output was seen.
+* The oracle imports and runs tool modules, so run it only on code you trust. Filesystem payloads stay inside a
+  temporary directory. `subprocess` and `urlopen` are replaced by recorders.
+
+## Known limits
 
 * Intra-procedural: a tool that delegates to a helper or an adapter object (e.g. the pump
   example's `adapter.execute`) is not followed. Nested functions and methods are not analyzed.

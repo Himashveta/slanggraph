@@ -180,3 +180,100 @@ agent_server/.venv/bin/python proposal_eval.py          # stock 1.3.3
 - Degradation was measured on a simulated size-limited LRU cache.
 - Prevalence in real deployments was not counted.
 - The prototype is a research prototype, not reviewed by the LangGraph maintainers; it does not cover the Store.
+
+## 9. Reproduce every result, in order
+
+Run every block from the repository root (`~/slanggraph`). Each command writes the result file named in
+sections 2 to 6, and you can compare it with the committed copy using `git diff`.
+
+### 9.0 Environments and helpers
+
+```bash
+cd ~/slanggraph
+(cd libs/prebuilt && uv sync)                                  # "fork" environment
+R=student/cache_audit
+fork() { (cd libs/prebuilt && uv run python "../../student/cache_audit/$1" "${@:2}"); }
+SRV=$R/agent_server/.venv/bin/python                           # "server" environment (made in 9.2)
+git grep -c "slangGraph-cache-security-patch" -- libs/langgraph || echo "fork is unpatched (expected)"
+```
+
+### 9.1 Unpatched fork (upstream behaviour)
+
+```bash
+fork decision_replay.py --label unpatched   | tee $R/results_decision_replay.txt
+fork assistants_probe.py                    | tee $R/results_assistants_unpatched.txt
+fork confusion_probe.py --label unpatched   | tee $R/results_confusion_unpatched.txt
+fork cache_data_probe.py --label unpatched  | tee $R/results_data_unpatched.txt
+fork availprobe.py --label unpatched        | tee $R/results_avail_unpatched.txt
+fork keyprobe.py ../../student/cache_audit/targets/plain_support_agent.py     | tee $R/results_keyprobe_plain.txt
+fork keyprobe.py ../../student/cache_audit/targets/slanggraph_cedar_tool.py   | tee $R/results_keyprobe_cedar_unpatched.txt
+fork defense_options.py                     | tee $R/results_defense_options.txt
+fork avail_defense.py                       | tee $R/results_avail_defense.txt
+# earlier slangGraph-path results
+fork cache_bypass.py                        | tee $R/results_bypass.txt
+fork cache_deep.py                          | tee $R/results_deep_unpatched.txt
+fork checkpoint_probe.py                    | tee $R/results_checkpoint.txt
+fork context_probe.py                       | tee $R/results_context.txt
+fork integrity_probe.py                     | tee $R/results_integrity.txt
+fork tamper_probe.py                        | tee $R/results_tamper.txt
+fork serde_mem_probe.py                     | tee $R/results_serde_mem.txt
+fork replay_matrix.py --label unpatched     | tee $R/results_replay_unpatched.txt
+fork send_bypass.py                         | tee $R/results_send.txt
+fork r1_debug.py                            | tee $R/results_r1_debug.txt
+```
+
+### 9.2 LangGraph Server (stock LangGraph 1.3.3)
+
+Each run script starts `langgraph dev` on a free local port, runs the client and stops the server. The first
+run builds `agent_server/.venv`, and the other directories link to it.
+
+```bash
+(cd $R/agent_server && ./run_server_test.sh)            2>&1 | tee $R/results_agent_server.txt
+(cd $R/agent_server_defense && ./run_server_test.sh)    2>&1 | tee $R/results_defense_server.txt
+(cd $R/agent_server_users && ./run_server_test.sh)      2>&1 | tee $R/results_users_server.txt
+(cd $R/agent_server_replicas && ./run_replicas_test.sh) 2>&1 | tee $R/results_replicas.txt
+uv pip install -q --python $R/agent_server/.venv langchain
+$SRV $R/create_agent_probe.py                           2>&1 | tee $R/results_create_agent.txt
+$SRV $R/llm_probe.py --model stub                       2>&1 | tee $R/results_llm_stub.txt
+```
+
+### 9.3 Patched fork (my slangGraph fix, v1 + v2)
+
+```bash
+python3 $R/patch_cache_security.py && python3 $R/patch_cache_security_v2.py
+fork confusion_probe.py --label patched     | tee $R/results_confusion_patched.txt
+fork cache_data_probe.py --label patched    | tee $R/results_data_patched.txt
+fork availprobe.py --label patched          | tee $R/results_avail_patched.txt
+fork keyprobe.py ../../student/cache_audit/targets/slanggraph_cedar_tool.py   | tee $R/results_keyprobe_cedar_patched.txt
+fork replay_matrix.py --label patched       | tee $R/results_replay_patched.txt
+fork cache_bypass.py                        | tee $R/results_bypass_v2.txt
+fork cache_deep.py                          | tee $R/results_deep_v2.txt
+fork tamper_probe_v2.py                     | tee $R/results_tamper_v2.txt
+# back to upstream behaviour:
+git checkout -- libs/langgraph && rm -f libs/langgraph/langgraph/_internal/_security_cache.py*
+```
+
+`results_deep_patched.txt`, `results_after_fix.txt` and `REGRESSION.md` record the earlier v1-only state. To
+reproduce them, apply only `patch_cache_security.py`.
+
+### 9.4 Prototype of the upstream fix
+
+```bash
+cd ~ && git clone -q --depth 1 --branch 1.3.3 https://github.com/langchain-ai/langgraph.git langgraph-proto
+python3 ~/slanggraph/student/cache_audit/apply_prototype.py ~/langgraph-proto
+cd ~/langgraph-proto && uv venv -q .venv && \
+  uv pip install -q --python .venv -e libs/checkpoint -e libs/langgraph -e libs/prebuilt -e libs/checkpoint-sqlite langchain
+cd ~/slanggraph/student/cache_audit
+{ agent_server/.venv/bin/python proposal_eval.py; ~/langgraph-proto/.venv/bin/python proposal_eval.py; } 2>&1 \
+  | grep -v Warning | tee results_proposal_eval.txt
+for r in 1 2 3; do agent_server/.venv/bin/python proposal_overhead.py; ~/langgraph-proto/.venv/bin/python proposal_overhead.py; done 2>&1 \
+  | grep -v Warning | tee results_proposal_overhead.txt
+cd ~/langgraph-proto && uv pip install -q --python .venv pytest pytest-mock pytest-xdist syrupy redis "psycopg[binary]" \
+  pytest-dotenv pytest-repeat httpx langgraph-sdk langgraph-checkpoint-postgres pycryptodome
+cd libs/langgraph && ~/langgraph-proto/.venv/bin/python -m pytest -q -k "not redis and not postgres and not shallow" \
+  tests/test_pregel.py tests/test_pregel_async.py tests/test_delta_channel_node_cache.py tests/test_state.py \
+  -p no:cacheprovider -n 8 2>&1 | grep -E "^FAILED|passed|failed" | sort -u | tee ~/slanggraph/student/cache_audit/results_proposal_tests.txt
+```
+
+Timings in `results_proposal_overhead.txt` depend on the machine. Every other result should match the committed
+copy except for ids, temporary paths and timings.
