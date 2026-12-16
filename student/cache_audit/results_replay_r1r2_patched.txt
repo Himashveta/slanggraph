@@ -1,0 +1,11 @@
+=== [patched-v2] R1 node error-handler path (prepare_node_error_handler_task) ===
+  tool node as error handler             alice          leaked=True  cedar=1   ran=1   ALICE-SECRET-CANARY
+  tool node as error handler             alice          leaked=False cedar=0   ran=0   
+  tool node as error handler             bob            leaked=False cedar=1   ran=0   Access denied by security: object_policy:dac:envelope:read_f
+
+=== [patched-v2] R2 cached tool node inside a subgraph ===
+  subgraph tool node                     alice          leaked=True  cedar=1   ran=1   ALICE-SECRET-CANARY
+  subgraph tool node                     alice          leaked=True  cedar=1   ran=1   ALICE-SECRET-CANARY
+  subgraph tool node                     bob            leaked=False cedar=1   ran=0   Access denied by security: object_policy:dac:envelope:read_f
+
+=== [patched-v2] R3 functional API: @task cache vs runtime context (no slangGraph) ===

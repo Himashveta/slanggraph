@@ -1,0 +1,17 @@
+python 3.10.12 | label: unpatched
+
+=== [unpatched] R1 node error-handler path (prepare_node_error_handler_task) ===
+  ERROR in r1: TypeError: Expected a Runnable, callable or dict.Instead got an unsupported type: <class 'str'>
+
+=== [unpatched] R2 cached tool node inside a subgraph ===
+  subgraph tool node                     alice          leaked=True  cedar=1   ran=1   ALICE-SECRET-CANARY
+  subgraph tool node                     bob            leaked=False cedar=1   ran=0   Access denied by security: object_policy:dac:envelope:read_f
+
+=== [unpatched] R3 functional API: @task cache vs runtime context (no slangGraph) ===
+  @task lookup                           tenant-a       leaked=False ran=1   TENANT-A-SECRET
+  @task lookup                           tenant-b       leaked=True  ran=0   TENANT-A-SECRET
+
+=== [unpatched] R4 revocation window vs TTL (CachePolicy(ttl=2)) ===
+  t=0 alice (permitted)                  alice          leaked=True  cedar=1   ran=1   ALICE-SECRET-CANARY
+  t=0.5 alice after revocation           alice          leaked=True  cedar=0   ran=0   ALICE-SECRET-CANARY
+  t=3 alice after revocation             alice          leaked=False cedar=1   ran=0   Access denied by security: object_policy:dac:envelope:read_f

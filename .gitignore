@@ -110,3 +110,6 @@ node_modules/
 # Local security acceptance report (CI uploads it separately).
 /libs/prebuilt/security-verification-report.json
 /libs/prebuilt/security-permutation-report.json
+*.orig
+*.patched
+*.v1

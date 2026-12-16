@@ -1,0 +1,8 @@
+
+=== normal node path (prepare_single_task) ===
+alice cedar=1 leaked=False  -> ALICE-SECRET-CANARY
+bob   cedar=1 leaked=False  -> Access denied by security: object_policy:dac:envelope:read_file:0
+
+=== Send path (prepare_push_task_send) ===
+alice cedar=1 leaked=False  -> ALICE-SECRET-CANARY
+bob   cedar=0 leaked=True  -> ALICE-SECRET-CANARY
