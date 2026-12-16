@@ -1,0 +1,20 @@
+python 3.10.12
+
+== A1 flood: 500 organic requests by a refused user ==
+  InMemoryCache          entries=500
+  Guarded(max=100)       entries=100
+
+== A2 ttl=1 s: 300 requests, wait 2 s, one more request ==
+  InMemoryCache          before=300  after=301
+  Guarded(InMemory)      before=300  after=1
+  SqliteCache            before=300  after=301
+  Guarded(Sqlite)        before=300  after=1
+
+== A3 cached failures: upstream down, then back ==
+  InMemoryCache          after recovery: status=error   tool ran=0   next call hit=yes
+  Guarded                after recovery: status=success tool ran=1   next call hit=yes
+
+== A4 victim hit rate (victim reuses 50 hot docs; attacker = refused user, organic ids) ==
+  shared bounded LRU (no guard)  0: 100%    2:  10%   10:   2%
+  shared Guarded(100)           0: 100%    2:  10%   10:   2%
+  per-user Guarded(100)         0: 100%    2: 100%   10: 100%
