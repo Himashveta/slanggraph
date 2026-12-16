@@ -1,0 +1,6 @@
+langgraph 1.3.3 STOCK: median per call  hit=741 us   miss=1215 us
+langgraph 1.3.3 PROTOTYPE: median per call  hit=613 us   miss=1264 us
+langgraph 1.3.3 STOCK: median per call  hit=546 us   miss=1053 us
+langgraph 1.3.3 PROTOTYPE: median per call  hit=787 us   miss=1068 us
+langgraph 1.3.3 STOCK: median per call  hit=569 us   miss=923 us
+langgraph 1.3.3 PROTOTYPE: median per call  hit=780 us   miss=1356 us

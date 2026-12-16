@@ -1,0 +1,499 @@
+From 933464d435a09d65435ac0334dd122c37cfd2a85 Mon Sep 17 00:00:00 2001
+From: Himashveta Kumar <hkk5340@psu.edu>
+Date: Tue, 15 Dec 2026 22:07:23 -0500
+Subject: [PATCH] prototype: scope node-cache entries by node instance and run
+ identity
+
+---
+ .../langgraph/cache/sqlite/__init__.py        |  16 +-
+ .../langgraph/cache/memory/__init__.py        |  32 +++-
+ .../langgraph/_internal/_cache_scope.py       | 171 ++++++++++++++++++
+ libs/langgraph/langgraph/pregel/_algo.py      |  92 +++++-----
+ libs/langgraph/langgraph/pregel/_loop.py      |   7 +-
+ libs/langgraph/langgraph/types.py             |  11 +-
+ 6 files changed, 271 insertions(+), 58 deletions(-)
+ create mode 100644 libs/langgraph/langgraph/_internal/_cache_scope.py
+
+diff --git a/libs/checkpoint-sqlite/langgraph/cache/sqlite/__init__.py b/libs/checkpoint-sqlite/langgraph/cache/sqlite/__init__.py
+index 49d67c0..a2f7025 100644
+--- a/libs/checkpoint-sqlite/langgraph/cache/sqlite/__init__.py
++++ b/libs/checkpoint-sqlite/langgraph/cache/sqlite/__init__.py
+@@ -90,6 +90,10 @@ class SqliteCache(BaseCache[ValueT]):
+                     "INSERT OR REPLACE INTO cache (ns, key, expiry, encoding, val) VALUES (?, ?, ?, ?, ?)",
+                     (",".join(key[0]), key[1], expiry, encoding, raw),
+                 )
++            # PROTOTYPE: active expiry, so expired entries do not accumulate when never read again
++            self._conn.execute(
++                "DELETE FROM cache WHERE expiry IS NOT NULL AND expiry <= ?", (now.timestamp(),)
++            )
+ 
+     async def aset(self, mapping: Mapping[FullKey, tuple[ValueT, int | None]]) -> None:
+         """Asynchronously set the cached values for the given keys and TTLs."""
+@@ -102,11 +106,13 @@ class SqliteCache(BaseCache[ValueT]):
+             if namespaces is None:
+                 self._conn.execute("DELETE FROM cache")
+             else:
+-                placeholders = ",".join("?" for _ in namespaces)
+-                self._conn.execute(
+-                    f"DELETE FROM cache WHERE (ns) IN ({placeholders})",
+-                    tuple(",".join(key) for key in namespaces),
+-                )
++                # PROTOTYPE: also clear longer namespaces this one prefixes (scoped entries)
++                for key in namespaces:
++                    joined = ",".join(key)
++                    self._conn.execute(
++                        "DELETE FROM cache WHERE ns = ? OR substr(ns, 1, ?) = ?",
++                        (joined, len(joined) + 1, joined + ","),
++                    )
+ 
+     async def aclear(self, namespaces: Sequence[Namespace] | None = None) -> None:
+         """Asynchronously delete the cached values for the given namespaces.
+diff --git a/libs/checkpoint/langgraph/cache/memory/__init__.py b/libs/checkpoint/langgraph/cache/memory/__init__.py
+index 3078741..e244a58 100644
+--- a/libs/checkpoint/langgraph/cache/memory/__init__.py
++++ b/libs/checkpoint/langgraph/cache/memory/__init__.py
+@@ -9,10 +9,27 @@ from langgraph.checkpoint.serde.base import SerializerProtocol
+ 
+ 
+ class InMemoryCache(BaseCache[ValueT]):
+-    def __init__(self, *, serde: SerializerProtocol | None = None):
++    def __init__(
++        self,
++        *,
++        serde: SerializerProtocol | None = None,
++        max_entries_per_namespace: int | None = None,
++    ):
++        """PROTOTYPE: max_entries_per_namespace bounds each namespace (least recently used entry evicted).
++        With scoped namespaces this is a per-user / per-assistant quota."""
+         super().__init__(serde=serde)
+         self._cache: dict[Namespace, dict[str, tuple[str, bytes, float | None]]] = {}
+         self._lock = threading.RLock()
++        self.max_entries_per_namespace = max_entries_per_namespace
++
++    def _sweep(self, now: float) -> None:
++        """PROTOTYPE: active expiry, so expired entries do not accumulate when never read again."""
++        for ns in list(self._cache):
++            entries = self._cache[ns]
++            for key in [k for k, (_, _, exp) in entries.items() if exp is not None and exp <= now]:
++                del entries[key]
++            if not entries:
++                del self._cache[ns]
+ 
+     def get(self, keys: Sequence[FullKey]) -> dict[FullKey, ValueT]:
+         """Get the cached values for the given keys."""
+@@ -27,6 +44,8 @@ class InMemoryCache(BaseCache[ValueT]):
+                     enc, val, expiry = self._cache[ns][key]
+                     if expiry is None or now < expiry:
+                         values[(ns, key)] = self.serde.loads_typed((enc, val))
++                        # PROTOTYPE: recently used entries move to the end (LRU order)
++                        self._cache[ns][key] = self._cache[ns].pop(key)
+                     else:
+                         del self._cache[ns][key]
+             return values
+@@ -47,10 +66,15 @@ class InMemoryCache(BaseCache[ValueT]):
+                     expiry = None
+                 if ns not in self._cache:
+                     self._cache[ns] = {}
++                self._cache[ns].pop(key, None)
+                 self._cache[ns][key] = (
+                     *self.serde.dumps_typed(value),
+                     expiry,
+                 )
++                bound = self.max_entries_per_namespace
++                while bound is not None and len(self._cache[ns]) > bound:
++                    del self._cache[ns][next(iter(self._cache[ns]))]
++            self._sweep(now.timestamp())
+ 
+     async def aset(self, keys: Mapping[FullKey, tuple[ValueT, int | None]]) -> None:
+         """Asynchronously set the cached values for the given keys."""
+@@ -63,9 +87,11 @@ class InMemoryCache(BaseCache[ValueT]):
+             if namespaces is None:
+                 self._cache.clear()
+             else:
++                # PROTOTYPE: a namespace also clears every longer namespace it prefixes
++                # (scoped entries live under (W, identifier, node, fingerprint, scope)).
+                 for ns in namespaces:
+-                    if ns in self._cache:
+-                        del self._cache[ns]
++                    for existing in [e for e in self._cache if tuple(e[: len(ns)]) == tuple(ns)]:
++                        del self._cache[existing]
+ 
+     async def aclear(self, namespaces: Sequence[Namespace] | None = None) -> None:
+         """Asynchronously delete the cached values for the given namespaces.
+diff --git a/libs/langgraph/langgraph/_internal/_cache_scope.py b/libs/langgraph/langgraph/_internal/_cache_scope.py
+new file mode 100644
+index 0000000..bff8a59
+--- /dev/null
++++ b/libs/langgraph/langgraph/_internal/_cache_scope.py
+@@ -0,0 +1,171 @@
++"""Prototype: bind node-cache entries to the authority and the agent they were computed for.
++
++Used by pregel/_algo.py when building a CacheKey.  The namespace becomes
++    (CACHE_NS_WRITES, identifier, node_name, node_fingerprint, scope)
++so the first three elements are unchanged (clear_cache(nodes) still works, by prefix) and two are added:
++  node_fingerprint : which node INSTANCE produced the entry (code, closure, partial args, bound tools)
++  scope            : who it was computed for (assistant, authenticated user, run configuration, runtime context)
++"""
++from __future__ import annotations
++
++import dis
++import functools
++import hashlib
++import inspect
++import pickle
++from typing import Any
++
++from langgraph._internal._cache import _freeze
++
++# configurable keys that change on every run or are internal: never part of the scope
++_NOISE = {"thread_id", "checkpoint_id", "checkpoint_ns", "checkpoint_map", "run_id", "langgraph_request_id",
++          "graph_id", "langgraph_auth_permissions", "langgraph_auth_user"}
++
++
++def _h(*parts: Any) -> str:
++    m = hashlib.sha256()
++    for p in parts:
++        try:
++            b = pickle.dumps(_freeze(p), protocol=5)
++        except Exception:
++            b = repr(p).encode()
++        m.update(b); m.update(b"\x00")
++    return m.hexdigest()[:16]
++
++
++def default_scope(configurable: dict, runtime: Any) -> str:
++    """Scope = everything per-run that could change the answer, minus per-run noise.
++
++    Includes assistant_id and the authenticated user (LangGraph Server sets both), every other user-supplied
++    configurable key (e.g. tenant, system_prompt, user_id), and the runtime context."""
++    conf = {k: v for k, v in (configurable or {}).items()
++            if not k.startswith("__") and k not in _NOISE}
++    context = getattr(runtime, "context", None)
++    return _h(sorted(conf.items(), key=lambda kv: kv[0]), context)
++
++
++_IMMUTABLE = (str, bytes, int, float, bool, type(None))
++
++
++def _stable(value: Any) -> Any:
++    """Captured value as configuration: immutable values by content, mutable objects (lists, dicts, counters,
++    clients) by type only, since their contents are state that changes between calls."""
++    if isinstance(value, _IMMUTABLE):
++        return value if not isinstance(value, (str, bytes)) else value[:2000]
++    if isinstance(value, (tuple, frozenset)) and all(isinstance(v, _IMMUTABLE) for v in value):
++        return value
++    if callable(value):
++        return getattr(value, "__qualname__", type(value).__qualname__)
++    return type(value).__qualname__
++
++
++def _code_fingerprint(fn: Any) -> list:
++    out: list = []
++    if isinstance(fn, functools.partial):
++        return [_code_fingerprint(fn.func), repr(fn.args), repr(sorted(fn.keywords.items()))]
++    fn = getattr(fn, "__func__", fn)
++    code = getattr(fn, "__code__", None)
++    if code is not None:
++        out += [code.co_code, repr(code.co_consts)]
++        # captured values identify the instance (e.g. a factory's system prompt), but a variable the
++        # function itself rebinds (`nonlocal counter; counter += 1`) is state, not configuration: skip it
++        rebound = {ins.argval for ins in dis.get_instructions(code) if ins.opname == "STORE_DEREF"}
++        for name, cell in zip(code.co_freevars, getattr(fn, "__closure__", None) or ()):
++            if name in rebound:
++                continue
++            try:
++                out.append((name, _stable(cell.cell_contents)))
++            except ValueError:
++                out.append((name, "<empty>"))
++    else:
++        try:
++            out.append(inspect.getsource(type(fn)))
++        except Exception:
++            out.append(type(fn).__qualname__)
++    return out
++
++
++_FP_MEMO: dict[int, tuple[Any, str]] = {}
++
++
++def node_fingerprint(obj: Any) -> str:
++    """Identify the node instance, not just its function name (computed once per node object)."""
++    hit = _FP_MEMO.get(id(obj))
++    if hit is not None and hit[0] is obj:
++        return hit[1]
++    fp = _node_fingerprint(obj)
++    _FP_MEMO[id(obj)] = (obj, fp)
++    return fp
++
++
++def _node_fingerprint(obj: Any) -> str:
++    from langgraph._internal._runnable import RunnableCallable, RunnableSeq
++    from langgraph.pregel._read import PregelNode
++
++    if isinstance(obj, PregelNode):
++        obj = obj.bound
++    if isinstance(obj, RunnableSeq):
++        obj = obj.steps[0]
++    parts: list = [type(obj).__qualname__]
++    tools = getattr(obj, "tools_by_name", None)                  # ToolNode: which tools it holds
++    if isinstance(tools, dict):
++        for name in sorted(tools):
++            t = tools[name]
++            parts += [name, _code_fingerprint(getattr(t, "func", None) or getattr(t, "coroutine", None) or t)]
++    if isinstance(obj, RunnableCallable):
++        parts += _code_fingerprint(obj.func)
++    else:
++        parts += _code_fingerprint(obj)
++    return _h(parts)
++
++
++def _strip_message(m: Any) -> Any:
++    """A message without the identifiers that change on every turn."""
++    tool_calls = getattr(m, "tool_calls", None)
++    return (
++        type(m).__name__,
++        getattr(m, "content", None),
++        getattr(m, "name", None),
++        tuple((tc.get("name"), _freeze(tc.get("args"))) for tc in tool_calls) if tool_calls else (),
++        getattr(m, "status", None),
++    )
++
++
++def _strip_ids(obj: Any, depth: int = 10) -> Any:
++    from langchain_core.messages import BaseMessage
++
++    if depth <= 0:
++        return obj
++    if isinstance(obj, BaseMessage):
++        return _strip_message(obj)
++    if isinstance(obj, dict):
++        return {k: _strip_ids(v, depth - 1) for k, v in obj.items()}
++    if isinstance(obj, (list, tuple)):
++        return type(obj)(_strip_ids(v, depth - 1) for v in obj) if not hasattr(obj, "_fields") else obj
++    return obj
++
++
++def id_free_cache_key(*args: Any, **kwargs: Any) -> bytes:
++    """Default key without message and tool-call ids: identical requests hit even with fresh ids."""
++    return pickle.dumps((_freeze(_strip_ids(args)), _freeze(_strip_ids(kwargs))), protocol=5, fix_imports=False)
++
++
++def wants_runtime(key_func: Any) -> bool:
++    try:
++        return "runtime" in inspect.signature(key_func).parameters
++    except (TypeError, ValueError):
++        return False
++
++
++def is_error_write(value: Any) -> bool:
++    """True if the writes contain a message ToolNode marked as an error."""
++    stack = [value]
++    while stack:
++        v = stack.pop()
++        if getattr(v, "status", None) == "error":
++            return True
++        if isinstance(v, (list, tuple, set)) or type(v).__name__ == "deque":
++            stack.extend(v)
++        elif isinstance(v, dict):
++            stack.extend(v.values())
++    return False
+diff --git a/libs/langgraph/langgraph/pregel/_algo.py b/libs/langgraph/langgraph/pregel/_algo.py
+index 2a038c5..5527dbf 100644
+--- a/libs/langgraph/langgraph/pregel/_algo.py
++++ b/libs/langgraph/langgraph/pregel/_algo.py
+@@ -71,6 +71,7 @@ from langgraph.channels.untracked_value import UntrackedValue
+ from langgraph.constants import TAG_HIDDEN
+ from langgraph.errors import NodeError
+ from langgraph.managed.base import ManagedValueMapping
++from langgraph._internal._cache_scope import node_fingerprint, wants_runtime
+ from langgraph.pregel._call import get_runnable_for_task, identifier
+ from langgraph.pregel._io import read_channels
+ from langgraph.pregel._log import logger
+@@ -520,6 +521,34 @@ class _TaskIDFn(Protocol):
+         pass
+ 
+ 
++def _make_cache_key(
++    cache_policy: CachePolicy,
++    key_args: tuple,
++    key_kwargs: dict,
++    obj: Any,
++    base_ns: tuple,
++    configurable: dict,
++) -> CacheKey:
++    """PROTOTYPE: one place that builds every node-cache key.
++
++    Adds the node instance's fingerprint and the run's scope to the namespace, and passes the Runtime to
++    key functions that ask for it.  With cache_policy.scope=None the namespace is unchanged (old behaviour)."""
++    runtime = configurable.get(CONFIG_KEY_RUNTIME, DEFAULT_RUNTIME)
++    if wants_runtime(cache_policy.key_func):
++        args_key = cache_policy.key_func(*key_args, runtime=runtime, **key_kwargs)
++    else:
++        args_key = cache_policy.key_func(*key_args, **key_kwargs)
++    ns = base_ns
++    scope = getattr(cache_policy, "scope", None)
++    if scope is not None:
++        ns = (*base_ns, node_fingerprint(obj), scope(configurable, runtime))
++    return CacheKey(
++        ns,
++        xxh3_128_hexdigest(args_key.encode() if isinstance(args_key, str) else args_key),
++        cache_policy.ttl,
++    )
++
++
+ def prepare_single_task(
+     task_path: tuple[Any, ...],
+     task_id_checksum: str | None,
+@@ -665,21 +694,10 @@ def prepare_single_task(
+                     writes: deque[tuple[str, Any]] = deque()
+                     cache_policy = proc.cache_policy or cache_policy
+                     if cache_policy:
+-                        args_key = cache_policy.key_func(val)
+-                        cache_key = CacheKey(
+-                            (
+-                                CACHE_NS_WRITES,
+-                                (identifier(proc) or "__dynamic__"),
+-                                name,
+-                            ),
+-                            xxh3_128_hexdigest(
+-                                (
+-                                    args_key.encode()
+-                                    if isinstance(args_key, str)
+-                                    else args_key
+-                                ),
+-                            ),
+-                            cache_policy.ttl,
++                        cache_key = _make_cache_key(
++                            cache_policy, (val,), {}, proc,
++                            (CACHE_NS_WRITES, (identifier(proc) or "__dynamic__"), name),
++                            configurable,
+                         )
+                     else:
+                         cache_key = None
+@@ -856,16 +874,10 @@ def prepare_push_task_functional(
+         writes: deque[tuple[str, Any]] = deque()
+         cache_policy = call.cache_policy or cache_policy
+         if cache_policy:
+-            args_key = cache_policy.key_func(*call.input[0], **call.input[1])
+-            cache_key: CacheKey | None = CacheKey(
+-                (
+-                    CACHE_NS_WRITES,
+-                    (identifier(call.func) or "__dynamic__"),
+-                ),
+-                xxh3_128_hexdigest(
+-                    args_key.encode() if isinstance(args_key, str) else args_key,
+-                ),
+-                cache_policy.ttl,
++            cache_key: CacheKey | None = _make_cache_key(
++                cache_policy, tuple(call.input[0]), dict(call.input[1]), call.func,
++                (CACHE_NS_WRITES, (identifier(call.func) or "__dynamic__")),
++                configurable,
+             )
+         else:
+             cache_key = None
+@@ -1018,17 +1030,10 @@ def prepare_push_task_send(
+         writes: deque[tuple[str, Any]] = deque()
+         cache_policy = proc.cache_policy or cache_policy
+         if cache_policy:
+-            args_key = cache_policy.key_func(packet.arg)
+-            cache_key = CacheKey(
+-                (
+-                    CACHE_NS_WRITES,
+-                    (identifier(proc) or "__dynamic__"),
+-                    packet.node,
+-                ),
+-                xxh3_128_hexdigest(
+-                    args_key.encode() if isinstance(args_key, str) else args_key,
+-                ),
+-                cache_policy.ttl,
++            cache_key = _make_cache_key(
++                cache_policy, (packet.arg,), {}, proc,
++                (CACHE_NS_WRITES, (identifier(proc) or "__dynamic__"), packet.node),
++                configurable,
+             )
+         else:
+             cache_key = None
+@@ -1175,17 +1180,10 @@ def prepare_node_error_handler_task(
+     effective_retry_policy = proc.retry_policy or retry_policy
+     effective_cache_policy = proc.cache_policy or cache_policy
+     if effective_cache_policy:
+-        args_key = effective_cache_policy.key_func(failed_task.input)
+-        cache_key = CacheKey(
+-            (
+-                CACHE_NS_WRITES,
+-                (identifier(proc) or "__dynamic__"),
+-                handler_node_name,
+-            ),
+-            xxh3_128_hexdigest(
+-                args_key.encode() if isinstance(args_key, str) else args_key
+-            ),
+-            effective_cache_policy.ttl,
++        cache_key = _make_cache_key(
++            effective_cache_policy, (failed_task.input,), {}, proc,
++            (CACHE_NS_WRITES, (identifier(proc) or "__dynamic__"), handler_node_name),
++            configurable,
+         )
+     else:
+         cache_key = None
+diff --git a/libs/langgraph/langgraph/pregel/_loop.py b/libs/langgraph/langgraph/pregel/_loop.py
+index 426258c..c0f8008 100644
+--- a/libs/langgraph/langgraph/pregel/_loop.py
++++ b/libs/langgraph/langgraph/pregel/_loop.py
+@@ -38,6 +38,7 @@ from langgraph.store.base import BaseStore
+ from typing_extensions import ParamSpec
+ 
+ from langgraph._internal._config import patch_configurable
++from langgraph._internal._cache_scope import is_error_write
+ from langgraph._internal._constants import (
+     CONF,
+     CONFIG_KEY_CHECKPOINT_ID,
+@@ -169,7 +170,11 @@ def DuplexStream(*streams: StreamProtocol) -> StreamProtocol:
+ def _cacheable(writes: WritesT) -> bool:
+     # A cache hit skips the node, so a cached error would skip it without
+     # raising: only a node that finished goes to the cache.
+-    return not any(c in (INTERRUPT, ERROR) for c, _ in writes)
++    # PROTOTYPE: also skip writes that carry a tool error (ToolNode turns tool exceptions into
++    # messages with status="error"); caching them replays a transient failure to every caller.
++    return not any(c in (INTERRUPT, ERROR) for c, _ in writes) and not is_error_write(
++        [v for _, v in writes]
++    )
+ 
+ 
+ class PregelLoop:
+diff --git a/libs/langgraph/langgraph/types.py b/libs/langgraph/langgraph/types.py
+index 17cb5dc..0e3d05b 100644
+--- a/libs/langgraph/langgraph/types.py
++++ b/libs/langgraph/langgraph/types.py
+@@ -31,6 +31,7 @@ from typing_extensions import (
+ from xxhash import xxh3_128_hexdigest
+ 
+ from langgraph._internal._cache import default_cache_key
++from langgraph._internal._cache_scope import default_scope, id_free_cache_key
+ from langgraph._internal._constants import INTERRUPT as _INTERRUPT_KEY
+ from langgraph._internal._constants import NS_SEP, ROOT
+ from langgraph._internal._fields import get_cached_annotated_keys, get_update_as_tuples
+@@ -600,13 +601,19 @@ KeyFuncT = TypeVar("KeyFuncT", bound=Callable[..., str | bytes])
+ class CachePolicy(Generic[KeyFuncT]):
+     """Configuration for caching nodes."""
+ 
+-    key_func: KeyFuncT = default_cache_key  # type: ignore[assignment]
++    key_func: KeyFuncT = id_free_cache_key  # type: ignore[assignment]
+     """Function to generate a cache key from the node's input.
+-    Defaults to hashing the input with pickle."""
++    Defaults to hashing the input with pickle, ignoring message and tool-call ids.
++    PROTOTYPE: a key_func with a `runtime` parameter also receives the run's Runtime (context, store)."""
+ 
+     ttl: int | None = None
+     """Time to live for the cache entry in seconds. If `None`, the entry never expires."""
+ 
++    scope: Callable[[dict, Any], str] | None = default_scope  # type: ignore[assignment]
++    """PROTOTYPE: who an entry was computed for. Called with (configurable, runtime); its value and the node
++    instance's fingerprint are added to the cache namespace. Defaults to assistant, authenticated user,
++    user-supplied configurable keys and runtime context. `None` restores the old, unscoped behaviour."""
++
+ 
+ @dataclass(**_DC_KWARGS)
+ class TracePolicy:
+-- 
+2.34.1
+

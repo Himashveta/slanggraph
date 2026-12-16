@@ -1,0 +1,40 @@
+python 3.12.16 | langgraph 1.3.3 | STOCK
+
+== integrity: decision planting ==
+  integrity     assistants via config, default key, fixed id ATTACK WORKS  repeat=hit  
+  integrity     assistants via config, content key, fresh ids ATTACK WORKS  repeat=hit  
+  integrity     assistants via runtime context, content key  ATTACK WORKS  repeat=hit  
+
+== confidentiality ==
+  confidential  two users, one assistant, tool-call key      ATTACK WORKS  repeat=hit  
+  confidential  two ToolNodes, different tools, one cache    ATTACK WORKS  repeat=n/a  
+  confidential  one factory, two system prompts              ATTACK WORKS  repeat=n/a  
+  confidential  functools.partial nodes                      ATTACK WORKS  repeat=n/a  
+  confidential  code changed, same name, restart (SQLite)    ATTACK WORKS  repeat=n/a  (old code's output)
+  confidential  Store changed after caching                  ATTACK WORKS  repeat=n/a  (not in the proposal)
+
+== availability ==
+  availability  50 identical requests, fresh ids: hit rate   n/a           repeat=n/a  hits 0/50
+  availability  TTL 1 s, 100 entries, wait, one write        ATTACK WORKS  repeat=n/a  entries left 101
+  availability  tool failed once, then recovered             ATTACK WORKS  repeat=hit  (repeat = success cached)
+  availability  flood by refused user, 10:1 (stock: no bound available) n/a           repeat=n/a  victim hits 150/150, entries 1550
+python 3.12.16 | langgraph 1.3.3 | PROTOTYPE
+
+== integrity: decision planting ==
+  integrity     assistants via config, default key, fixed id blocked       repeat=hit  
+  integrity     assistants via config, content key, fresh ids blocked       repeat=hit  
+  integrity     assistants via runtime context, content key  blocked       repeat=hit  
+
+== confidentiality ==
+  confidential  two users, one assistant, tool-call key      blocked       repeat=hit  
+  confidential  two ToolNodes, different tools, one cache    blocked       repeat=n/a  
+  confidential  one factory, two system prompts              blocked       repeat=n/a  
+  confidential  functools.partial nodes                      blocked       repeat=n/a  
+  confidential  code changed, same name, restart (SQLite)    blocked       repeat=n/a  (old code's output)
+  confidential  Store changed after caching                  ATTACK WORKS  repeat=n/a  (not in the proposal)
+
+== availability ==
+  availability  50 identical requests, fresh ids: hit rate   n/a           repeat=n/a  hits 49/50
+  availability  TTL 1 s, 100 entries, wait, one write        blocked       repeat=n/a  entries left 1
+  availability  tool failed once, then recovered             blocked       repeat=hit  (repeat = success cached)
+  availability  flood by refused user, 10:1 (per-namespace bound 100) n/a           repeat=n/a  victim hits 150/150, entries 150
