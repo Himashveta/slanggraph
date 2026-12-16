@@ -26,6 +26,6 @@ environment it runs in, the result file it produced and the line to look for.
 ## Notes
 
 - Result files (`results_*.txt`) are the outputs reported in the paper, committed as they were produced.
-- The cache findings affect the current LangGraph release and are being reported privately to its maintainers;
+- The cache findings affect the current LangGraph release and will be reported privately to its maintainers;
   please keep this repository private until that report is answered.
 - Use of AI assistance is described in the report's statements section.

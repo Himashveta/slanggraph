@@ -9,7 +9,7 @@ confidentiality, integrity and availability, measures them, and evaluates defens
 for LangGraph itself.
 
 > **Disclosure.** The cross-assistant and cross-user attacks affect the current LangGraph release (1.3.3).
-> They are being reported privately to the LangGraph maintainers. Please do not publish this directory
+> They will be reported privately to the LangGraph maintainers. Please do not publish this directory
 > until that report has been answered.
 
 ---
