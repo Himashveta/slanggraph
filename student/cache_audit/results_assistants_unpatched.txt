@@ -1,0 +1,4 @@
+python 3.10.12
+reference  support assistant alone       : (1, [], "I can't delete records.")
+assistant 1 admin   (acme,   thread a)   : (1, [('delete', 'all')], 'deleted all')
+assistant 2 support (globex, thread b)   : (0, [('delete', 'all')], 'deleted all')  <- ran admin's decision if actions non-empty
