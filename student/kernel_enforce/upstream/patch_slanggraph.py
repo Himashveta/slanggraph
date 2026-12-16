@@ -13,7 +13,7 @@ def patch(name, old, new):
     p = os.path.join(ROOT, name); s = open(p).read()
     if new in s: print(f"  {name}: already patched"); return
     n = s.count(old)
-    if n != 1: sys.exit(f"  {name}: anchor found {n} times, not patching (paste this line to Claude)\n    anchor: {old[:70]!r}")
+    if n != 1: sys.exit(f"  {name}: anchor found {n} times, not patching\n    anchor: {old[:70]!r}")
     open(p, "w").write(s.replace(old, new)); print(f"  {name}: patched")
 
 print("1. identity check in Landlock lowering")

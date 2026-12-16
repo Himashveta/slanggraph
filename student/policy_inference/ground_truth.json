@@ -1,5 +1,5 @@
 {
-  "_README": "DRAFT ground truth written by Claude from the hand analysis in the chat. Nothing here counts as ground truth until YOU review a tool and set \"reviewed\": true. Change any rule or label you disagree with. 'fidelity' is what YOU believe the best honest rating is: EXACT, SYNTHESIZED, UNREPRESENTABLE or UNKNOWN.",
+  "_README": "Ground truth for the policy-inference evaluation. Initial labels were drafted with AI assistance from the author's hand analysis of each tool (see the report's AI-use statement); every entry marked \"reviewed\": true was checked and, where needed, corrected by the author. 'fidelity' is the best honest rating: EXACT, SYNTHESIZED, UNREPRESENTABLE or UNKNOWN.",
   "tools": {
     "read_report": {
       "reviewed": true,

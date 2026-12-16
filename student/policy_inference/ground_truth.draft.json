@@ -1,5 +1,5 @@
 {
-  "_README": "DRAFT ground truth written by Claude from the hand analysis in the chat. Nothing here counts as ground truth until YOU review a tool and set \"reviewed\": true. Change any rule or label you disagree with. 'fidelity' is what YOU believe the best honest rating is: EXACT, SYNTHESIZED, UNREPRESENTABLE or UNKNOWN.",
+  "_README": "Unreviewed first draft of ground_truth.json (AI-assisted, before the author's review), kept for the record. The evaluation uses ground_truth.json.",
   "tools": {
     "read_report":          {"reviewed": false, "fidelity": "EXACT",           "rules": ["fs read @{path} need"]},
     "queue_mail":           {"reviewed": false, "fidelity": "UNKNOWN",         "rules": ["mailq enqueue @{to} need"],

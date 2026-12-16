@@ -1,0 +1,11 @@
+versions: {'langgraph': '1.3.3', 'langgraph-api': '0.20.4', 'langgraph-checkpoint-sqlite': '3.2.0'}
+graph              admin on replica 1           support on replica 2, after admin
+replicated_memory  model=1 ran=['[replica 1] acme']   model=1 ran=[]  <- not planted
+replicated_sqlite  model=1 ran=['[replica 1] acme']   model=0 ran=['[replica 2] globex']  <- PLANTED across replicas
+--- events ---
+[replica 1] MODEL prompt='admin assistant: you may delete records'
+[replica 1] TOOL delete_records scope=all tenant=acme
+[replica 2] MODEL prompt='support assistant: never delete anything'
+[replica 1] MODEL prompt='admin assistant: you may delete records'
+[replica 1] TOOL delete_records scope=all tenant=acme
+[replica 2] TOOL delete_records scope=all tenant=globex

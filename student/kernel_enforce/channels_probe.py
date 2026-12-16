@@ -19,7 +19,7 @@ def slanggraph_ruleset(path):
         rs = SL.build_ruleset([GR(rule_id="r1", domain=AD.FILESYSTEM, operation="read", selector=path)], abi=SL.probe_landlock_abi())
         fd = getattr(rs, "fd", None) or getattr(rs, "ruleset_fd", None)
         return (fd if fd is not None else (dataclasses.astuple(rs)[0] if dataclasses.is_dataclass(rs) else rs[0])), "slangGraph build_ruleset"
-    raise SystemExit("GrantRule not found; paste this to Claude")
+    raise SystemExit("GrantRule not found")
 
 def restrict(rfd):
     if libc.prctl(38, 1, 0, 0, 0) or libc.syscall(446, rfd, 0): raise OSError(ctypes.get_errno(), "restrict_self")

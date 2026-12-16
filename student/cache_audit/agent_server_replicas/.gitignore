@@ -1,0 +1,5 @@
+.venv
+r1/
+r2/
+server*.log
+shared_cache.sqlite*

@@ -17,7 +17,7 @@ Needs Linux >= 5.13 with Landlock (net rules need ABI >= 4, i.e. kernel >= 6.7).
 |---|---|
 | landlock.py | ctypes wrappers: Landlock rulesets and a small seccomp-BPF builder. No policy logic. |
 | tools.py | 7 tools, each with a flaw a manifest cannot see (join override, shell=True, header injection, ...) |
-| manifests.slp | declared grants (subset grammar; replace with your engine's .slp output) |
+| manifests.slp | declared grants, written by hand in a subset of the `.slp` grammar |
 | policy.py | manifest parser; two mediators; trace -> effects; static / hybrid / trace-exact lowering; residual |
 | runner.py | child process: applies policy to itself, optionally traces with an audit hook, runs one call |
 | evaluate.py | fixture tree + experiments (1)(2)(3) |
@@ -33,19 +33,12 @@ Needs Linux >= 5.13 with Landlock (net rules need ABI >= 4, i.e. kernel >= 6.7).
 2. **Lowering + residual** (`lower_*`, `residual`): grant -> kernel rule, then count what the rule allows beyond the grant.
 3. **Differential enforcement** (`evaluate.py` 3a/3b): attack x layer matrix and false-deny on held-out benign inputs.
 
-## What this prototype is NOT (say this before anyone asks)
-- The manifest loader is a stand-in grammar, not your engine's real `.slp` / Cedar path. "Mediation" here is a model
+## Scope and limitations
+- The manifest loader is a stand-in grammar, not slangGraph's real `.slp` / Cedar path. "Mediation" here is a model
   of argument-level checking (naive vs strict), not the real `cedar_security` harness.
 - The tracer is a Python audit hook: it sees Python-level opens, listdir, connect, Popen. It does NOT see what a child
   process (`wc`) opens; that is guessed from absolute paths on the command line (marked `heuristic`). `strace -f` is the upgrade.
-- Seven tools, one author, one machine. Attacks were written by the same person who wrote the tools. No held-out tools yet.
+- Seven tools, one author, one machine. Attacks were written by the same person who wrote the tools. Held-out tools are evaluated separately (`eval_heldout.py`).
 - Landlock restricts the *process*, applied here per call in a fresh child. A long-lived worker would need one policy for
   the union of all its tools.
 - `exec` grants imply a baseline (`/bin/sh`, libraries, `/dev/null`); that baseline is excluded from residual counts.
-
-## Things to work out yourself (for the defense)
-- Why must the exec rule include READ_FILE? (see the bisect in policy.py comment; try removing it)
-- Why does `save_summary` have `any_name_create = True` even though its manifest names one file?
-- Trace `count_lines` by hand: which audit events fire, which does `diff_trace` flag, why does `k_trace` bless the sidecar write?
-- Why does X2 survive `med_strict` but not the kernel, and why does X1 not survive it?
-- Why can no row in this table fix F2 or M1/M2 with Landlock or seccomp?

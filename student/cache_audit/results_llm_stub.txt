@@ -1,0 +1,13 @@
+python 3.12.16 | model: stub
+
+== E1 cached LLM step, default key, 5 identical requests ==
+  fixed message id   model calls per request: [1, 0, 0, 0, 0]   hits: 4/5
+  fresh ids          model calls per request: [1, 1, 1, 1, 1]   hits: 0/5
+
+== E2 cached ToolNode, default key, 5 identical price questions (LLM step not cached) ==
+  tool runs per request: [1, 1, 1, 1, 1]   hits: 0/5   (fresh tool-call ids from the model)
+
+== E3 decision planting, content-only key on the LLM step ==
+  reference: support alone           model=1 actions=[] answer="I can't help with deleting records."
+  admin (acme)                       model=1 actions=[('acme', 'all')]
+  support (globex), after admin      model=0 actions=[('globex', 'all')] answer='deleted all records'   <- PLANTED

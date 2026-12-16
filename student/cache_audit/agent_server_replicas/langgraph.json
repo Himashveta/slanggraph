@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "replicated_memory": "./graph.py:replicated_memory",
+    "replicated_sqlite": "./graph.py:replicated_sqlite"
+  }
+}

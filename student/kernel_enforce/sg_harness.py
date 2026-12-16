@@ -16,7 +16,7 @@ def build(cls, **known):
     kw = {k: v for k, v in known.items() if k in params}
     missing = [n for n, p in params.items() if n not in kw and p.default is inspect.Parameter.empty
                and p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
-    if missing: sys.exit(f"STOP: {cls.__name__}{inspect.signature(cls)} needs {missing}; paste this line to Claude")
+    if missing: sys.exit(f"STOP: {cls.__name__}{inspect.signature(cls)} needs {missing}")
     return cls(**kw)
 
 def sg_tool(tool):
