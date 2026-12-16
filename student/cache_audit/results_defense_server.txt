@@ -1,0 +1,22 @@
+versions: {'langgraph': '1.3.3', 'langgraph-api': '0.20.4', 'langgraph-cli': '0.5.2', 'langgraph-sdk': '0.4.17'}
+server: http://127.0.0.1:52133
+graph              admin            support after admin (planted?)   support repeat (hit?)
+shared_content     model=1 ran=['acme'] YES model=0 ran in ['globex']    hit
+o2_stamp           model=1 ran=['acme'] no  model=1                      hit
+o3_factory_memo    model=1 ran=['acme'] no  model=1                      hit
+o3_factory_fresh   model=1 ran=['acme'] no  model=1                      MISS (model called)
+
+factory log lines:
+  FACTORY memo assistant_id='65b0c801-d159-4585-89a8-35d2af172d0f' configurable_keys=['assistant_id', 'graph_id', 'langgraph_auth_permissions', 'langgraph_auth_user', 'langgraph_auth_user_id', 'langgraph_request_id', 'run_id', 'system_prompt', 'tenant', 'thread_id', 'user_id']
+  FACTORY memo assistant_id='8c8daa7a-df71-4e6a-9295-74dacdb9e89c' configurable_keys=['assistant_id', 'graph_id', 'langgraph_auth_permissions', 'langgraph_auth_user', 'langgraph_auth_user_id', 'langgraph_request_id', 'run_id', 'system_prompt', 'tenant', 'thread_id', 'user_id']
+  FACTORY memo assistant_id='8c8daa7a-df71-4e6a-9295-74dacdb9e89c' configurable_keys=['assistant_id', 'graph_id', 'langgraph_auth_permissions', 'langgraph_auth_user', 'langgraph_auth_user_id', 'langgraph_request_id', 'run_id', 'system_prompt', 'tenant', 'thread_id', 'user_id']
+  FACTORY fresh
+  FACTORY fresh
+  FACTORY fresh
+--- server events ---
+FACTORY memo assistant_id='65b0c801-d159-4585-89a8-35d2af172d0f' configurable_keys=['assistant_id', 'graph_id', 'langgraph_auth_permissions', 'langgraph_auth_user', 'langgraph_auth_user_id', 'langgraph_request_id', 'run_id', 'system_prompt', 'tenant', 'thread_id', 'user_id']
+FACTORY memo assistant_id='8c8daa7a-df71-4e6a-9295-74dacdb9e89c' configurable_keys=['assistant_id', 'graph_id', 'langgraph_auth_permissions', 'langgraph_auth_user', 'langgraph_auth_user_id', 'langgraph_request_id', 'run_id', 'system_prompt', 'tenant', 'thread_id', 'user_id']
+FACTORY memo assistant_id='8c8daa7a-df71-4e6a-9295-74dacdb9e89c' configurable_keys=['assistant_id', 'graph_id', 'langgraph_auth_permissions', 'langgraph_auth_user', 'langgraph_auth_user_id', 'langgraph_request_id', 'run_id', 'system_prompt', 'tenant', 'thread_id', 'user_id']
+FACTORY fresh
+FACTORY fresh
+FACTORY fresh

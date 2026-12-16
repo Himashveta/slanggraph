@@ -1,0 +1,9 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "shared_content": "./graph.py:shared_content",
+    "o2_stamp": "./graph.py:o2_stamp",
+    "o3_factory_memo": "./graph.py:o3_factory_memo",
+    "o3_factory_fresh": "./graph.py:o3_factory_fresh"
+  }
+}
