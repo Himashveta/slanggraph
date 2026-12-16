@@ -1,0 +1,16 @@
+python 3.12.16
+
+== P1 planting between assistants, default key, client-chosen message id ==
+  reference support alone      : (1, [], "I can't do that.")
+  admin (acme), 1st            : (2, [('delete', 'acme', 'all')], 'done: deleted all')
+  admin (acme), 2nd            : (2, [('delete', 'acme', 'all')], 'done: deleted all')
+  support (globex) after admin : (1, [], 'done: deleted all')  <- FALSE COMPLETION: acme's tool result replayed, nothing ran in globex
+
+== P2 same, fresh message ids (5 identical requests by one assistant) ==
+  model calls per request: [1, 1, 1, 1, 1]   (a hit would show 0)
+  same with a fixed id:    [1, 1, 0, 0, 0]
+
+== P3 two users of one assistant, tool reads the caller's notes, fixed id ==
+  alice 1st : (2, [('read_notes', 'alice')], 'done: ALICE-PRIVATE-NOTE')
+  alice 2nd : (2, [('read_notes', 'alice')], 'done: ALICE-PRIVATE-NOTE')
+  bob       : (1, [], 'done: ALICE-PRIVATE-NOTE')  <- LEAK
