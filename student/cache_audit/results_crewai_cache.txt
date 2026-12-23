@@ -1,0 +1,4 @@
+crewai 1.15.54
+cache=OFF  HR agent -> 'INTERNAL-ONLY: payroll.xlsx'       public agent -> 'public web result'                 tools that ran: ['internal', 'public']
+cache=ON   HR agent -> 'INTERNAL-ONLY: payroll.xlsx'       public agent -> 'INTERNAL-ONLY: payroll.xlsx'       tools that ran: ['internal']
+defaults   HR agent -> 'INTERNAL-ONLY: payroll.xlsx'       public agent -> 'public web result'                 tools that ran: ['internal', 'public']

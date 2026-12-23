@@ -1,0 +1,6 @@
+LangChain LLM cache (langchain_core InMemoryCache); key = prompt + model string
+  same prompt, same model (repeat)                        HIT   same as reference
+  different system prompt (another assistant)             miss  same as reference
+  same prompt, different tools bound                      miss  same as reference
+  same prompt, same tools                                 HIT   same as reference  tool_call ids replayed: ['call_cee9bd52']
+  same prompt, different user (identity not in prompt)    HIT   same as reference  tool_call ids replayed: ['call_08dd84f0']
