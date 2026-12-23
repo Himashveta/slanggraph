@@ -1,0 +1,22 @@
+-- stock LangGraph 1.3.3 (server env)
+turn 1: current call id ['call_A']  replayed/real ToolMessage id ['call_A']  tool runs so far 1  provider-valid=True
+turn 2: current call id ['call_B']  replayed/real ToolMessage id ['call_B']  tool runs so far 2  provider-valid=True
+turn 3: current call id ['call_C']  replayed/real ToolMessage id ['call_C']  tool runs so far 3  provider-valid=True
+-- prototype with rebinding
+turn 1: current call id ['call_A']  replayed/real ToolMessage id ['call_A']  tool runs so far 1  provider-valid=True
+turn 2: current call id ['call_B']  replayed/real ToolMessage id ['call_B']  tool runs so far 1  provider-valid=True
+turn 3: current call id ['call_C']  replayed/real ToolMessage id ['call_C']  tool runs so far 1  provider-valid=True
+-- prototype edge cases
+1. parallel calls in one AIMessage
+  PASS  first request: calls ['c1', 'c2'] answered ['c1', 'c2'], tool runs 2 (expected 2)
+  PASS  same calls, fresh ids: calls ['c3', 'c4'] answered ['c3', 'c4'], tool runs 2 (expected 2)
+2. Send'd single tool calls (one ToolNode task per call)
+  PASS  first request: calls ['s1', 's2'] answered ['s1', 's2'], tool runs 2 (expected 2)
+  PASS  same calls, fresh ids: calls ['s3', 's4'] answered ['s3', 's4'], tool runs 2 (expected 2)
+3. async path
+  PASS  first request: calls ['x1', 'x2'] answered ['x1', 'x2'], tool runs 2 (expected 2)
+  PASS  same calls, fresh ids: calls ['x3', 'x4'] answered ['x3', 'x4'], tool runs 2 (expected 2)
+4. unpairable entry is treated as a miss
+  PASS  name mismatch -> None
+  PASS  count mismatch -> None
+  PASS  non-tool node unchanged

@@ -268,6 +268,7 @@ sections of `replay_matrix.py`, saved separately while I debugged those paths wi
 ```bash
 cd ~ && git clone -q --depth 1 --branch 1.3.3 https://github.com/langchain-ai/langgraph.git langgraph-proto
 python3 ~/slanggraph/student/cache_audit/apply_prototype.py ~/langgraph-proto
+python3 ~/slanggraph/student/cache_audit/apply_rebind.py ~/langgraph-proto      # tool_call_id rebinding on replay
 cd ~/langgraph-proto && uv venv -q .venv && \
   uv pip install -q --python .venv -e libs/checkpoint -e libs/langgraph -e libs/prebuilt -e libs/checkpoint-sqlite langchain
 cd ~/slanggraph/student/cache_audit
@@ -281,6 +282,11 @@ cd libs/langgraph && ~/langgraph-proto/.venv/bin/python -m pytest -q -k "not red
   tests/test_pregel.py tests/test_pregel_async.py tests/test_delta_channel_node_cache.py tests/test_state.py \
   -p no:cacheprovider -n 8 2>&1 | grep -E "^FAILED|passed|failed" | sort -u | tee ~/slanggraph/student/cache_audit/results_proposal_tests.txt
 ```
+
+`toolcall_id_check.py` and `rebind_edge_tests.py` (output in `results_rebind.txt`) check that a replayed tool
+message answers the current tool call: run them with `agent_server/.venv/bin/python` (stock) and
+`~/langgraph-proto/.venv/bin/python` (prototype). `fix_degradation.py` made `availprobe.py` and `avail_defense.py`
+report the warm-up round and the steady state separately.
 
 Timings in `results_proposal_overhead.txt` depend on the machine. Every other result should match the committed
 copy except for ids, temporary paths and timings.

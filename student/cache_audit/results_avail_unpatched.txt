@@ -1,10 +1,14 @@
+   Building langgraph-prebuilt @ file:///scratch/hkk5340/slanggraph/libs/prebuilt
+      Built langgraph-prebuilt @ file:///scratch/hkk5340/slanggraph/libs/prebuilt
+Uninstalled 1 package in 1ms
+Installed 1 package in 0.60ms
 python 3.10.12 | label: unpatched
 
 === [unpatched] F1 flood: 500 identical-intent requests (same user, same tool, same doc) ===
-  ids=fixed            out=  1KB  hit-rate=99.8%  entries=   1  stored=   0.00 MB  amplification=    0.0x  RSS +0.5 MB
-  ids=fixed            out= 64KB  hit-rate=99.8%  entries=   1  stored=   0.07 MB  amplification=    0.6x  RSS +0.5 MB
+  ids=fixed            out=  1KB  hit-rate=99.8%  entries=   1  stored=   0.00 MB  amplification=    0.0x  RSS +0.2 MB
+  ids=fixed            out= 64KB  hit-rate=99.8%  entries=   1  stored=   0.07 MB  amplification=    0.6x  RSS +0.2 MB
   ids=organic (LLM-style) out=  1KB  hit-rate= 0.0%  entries= 500  stored=   0.64 MB  amplification=    4.8x  RSS +1.7 MB
-  ids=organic (LLM-style) out= 64KB  hit-rate= 0.0%  entries= 500  stored=  32.90 MB  amplification=  246.4x  RSS +73.8 MB
+  ids=organic (LLM-style) out= 64KB  hit-rate= 0.0%  entries= 500  stored=  32.90 MB  amplification=  246.4x  RSS +72.4 MB
   unpermitted user 'mallory', 500 requests: entries=500 (refusals are cached too)
 
 === [unpatched] F2 does a TTL bound the size? (ttl=1 s, 300 organic requests, wait 2 s) ===
@@ -19,17 +23,17 @@ python 3.10.12 | label: unpatched
   cross-user    : mallory first -> 'error: user not allowed'; then alice -> 'error: user not allowed' ran=0
 
 === [unpatched] F4 degradation with a bounded LRU backend (capacity 100, victim reuses 50 hot keys) ===
-  attacker requests per victim request =  0  ->  victim hit rate 100.0%
-  attacker requests per victim request =  1  ->  victim hit rate 100.0%
-  attacker requests per victim request =  2  ->  victim hit rate   5.0%
-  attacker requests per victim request =  5  ->  victim hit rate   2.0%
-  attacker requests per victim request = 10  ->  victim hit rate   1.0%
+  attacker requests per victim request =  0  ->  victim hit rate: first round 100.0%, steady state (rounds 2-10) 100.0%
+  attacker requests per victim request =  1  ->  victim hit rate: first round 100.0%, steady state (rounds 2-10) 100.0%
+  attacker requests per victim request =  2  ->  victim hit rate: first round  50.0%, steady state (rounds 2-10)   0.0%
+  attacker requests per victim request =  5  ->  victim hit rate: first round  20.0%, steady state (rounds 2-10)   0.0%
+  attacker requests per victim request = 10  ->  victim hit rate: first round  10.0%, steady state (rounds 2-10)   0.0%
 
 === [unpatched] F5 revoking ONE user: clear_cache blast radius and cost ===
   admin revokes alice -> clear_cache(['lookup']); bob+carol hits afterwards: 0/40  (entries left: 40)
-  SqliteCache clear of   1000 flood entries:     1.6 ms   file=0.0 MB
-  SqliteCache clear of  10000 flood entries:    11.2 ms   file=0.0 MB
-  SqliteCache clear of  50000 flood entries:   144.9 ms   file=8.4 MB
+  SqliteCache clear of   1000 flood entries:     2.0 ms   file=0.0 MB
+  SqliteCache clear of  10000 flood entries:    11.8 ms   file=0.0 MB
+  SqliteCache clear of  50000 flood entries:   129.1 ms   file=8.5 MB
 
 === [unpatched] F6 cost of the authorization fix: unrelated policy edit vs alice's cached entries (slangGraph) ===
   alice repeat, same policy           : ran=0  (0 = hit)

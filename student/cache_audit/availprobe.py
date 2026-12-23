@@ -156,13 +156,17 @@ class BoundedLRU(InMemoryCache):
 def F4():
     head("F4 degradation with a bounded LRU backend (capacity 100, victim reuses 50 hot keys)")
     for rate in (0, 1, 2, 5, 10):
-        c = BoundedLRU(100); g = graph(c); hits = 0; n = 0
+        c = BoundedLRU(100); g = graph(c); per_round = []
         for d in range(50): ask(g, doc=f"hot-{d}", organic=False)                   # warm the victim's working set
         for rnd in range(10):
+            hits = 0
             for d in range(50):
                 for _ in range(rate): ask(g, user="mallory")                          # attacker: organic busters, refused
-                _, ran = ask(g, doc=f"hot-{d}", organic=False); hits += (ran == 0); n += 1
-        print(f"  attacker requests per victim request = {rate:2d}  ->  victim hit rate {hits / n:6.1%}")
+                _, ran = ask(g, doc=f"hot-{d}", organic=False); hits += (ran == 0)
+            per_round.append(hits / 50)
+        steady = sum(per_round[1:]) / len(per_round[1:])
+        print(f"  attacker requests per victim request = {rate:2d}  ->  victim hit rate: first round {per_round[0]:6.1%}, "
+              f"steady state (rounds 2-10) {steady:6.1%}")
 
 
 # ------------------------------------------------------------------ F5

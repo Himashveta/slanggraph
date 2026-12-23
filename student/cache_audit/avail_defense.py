@@ -105,12 +105,14 @@ def A4():
             else:
                 gv, ga = graph(GuardedCache(InMemoryCache(), max_entries=100)), graph(GuardedCache(InMemoryCache(), max_entries=100))
             for d in range(50): ask(gv, doc=f"hot-{d}", organic=False)
-            hits = n = 0
-            for _ in range(5):
+            per_round = []
+            for _ in range(10):
+                hits = 0
                 for d in range(50):
                     for _ in range(rate): ask(ga, user="mallory")
-                    hits += ask(gv, doc=f"hot-{d}", organic=False) == 0; n += 1
-            row.append(f"{rate:2d}:{hits / n:5.0%}")
+                    hits += ask(gv, doc=f"hot-{d}", organic=False) == 0
+                per_round.append(hits / 50)
+            row.append(f"{rate:2d}: first {per_round[0]:4.0%} steady {sum(per_round[1:]) / 9:4.0%}")
         print(f"  {label:28s} " + "   ".join(row))
 
 

@@ -1,19 +1,3 @@
-From 933464d435a09d65435ac0334dd122c37cfd2a85 Mon Sep 17 00:00:00 2001
-From: Himashveta Kumar <hkk5340@psu.edu>
-Date: Tue, 15 Dec 2026 22:07:23 -0500
-Subject: [PATCH] prototype: scope node-cache entries by node instance and run
- identity
-
----
- .../langgraph/cache/sqlite/__init__.py        |  16 +-
- .../langgraph/cache/memory/__init__.py        |  32 +++-
- .../langgraph/_internal/_cache_scope.py       | 171 ++++++++++++++++++
- libs/langgraph/langgraph/pregel/_algo.py      |  92 +++++-----
- libs/langgraph/langgraph/pregel/_loop.py      |   7 +-
- libs/langgraph/langgraph/types.py             |  11 +-
- 6 files changed, 271 insertions(+), 58 deletions(-)
- create mode 100644 libs/langgraph/langgraph/_internal/_cache_scope.py
-
 diff --git a/libs/checkpoint-sqlite/langgraph/cache/sqlite/__init__.py b/libs/checkpoint-sqlite/langgraph/cache/sqlite/__init__.py
 index 49d67c0..a2f7025 100644
 --- a/libs/checkpoint-sqlite/langgraph/cache/sqlite/__init__.py
@@ -122,10 +106,10 @@ index 3078741..e244a58 100644
          """Asynchronously delete the cached values for the given namespaces.
 diff --git a/libs/langgraph/langgraph/_internal/_cache_scope.py b/libs/langgraph/langgraph/_internal/_cache_scope.py
 new file mode 100644
-index 0000000..bff8a59
+index 0000000..2688a7a
 --- /dev/null
 +++ b/libs/langgraph/langgraph/_internal/_cache_scope.py
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,252 @@
 +"""Prototype: bind node-cache entries to the authority and the agent they were computed for.
 +
 +Used by pregel/_algo.py when building a CacheKey.  The namespace becomes
@@ -267,6 +251,8 @@ index 0000000..bff8a59
 +    if isinstance(obj, BaseMessage):
 +        return _strip_message(obj)
 +    if isinstance(obj, dict):
++        if "name" in obj and "args" in obj and "id" in obj:          # a bare tool call (Send'd to a ToolNode)
++            obj = {k: v for k, v in obj.items() if k != "id"}
 +        return {k: _strip_ids(v, depth - 1) for k, v in obj.items()}
 +    if isinstance(obj, (list, tuple)):
 +        return type(obj)(_strip_ids(v, depth - 1) for v in obj) if not hasattr(obj, "_fields") else obj
@@ -297,6 +283,85 @@ index 0000000..bff8a59
 +        elif isinstance(v, dict):
 +            stack.extend(v.values())
 +    return False
++
++
++def _current_tool_calls(task_input: Any) -> list[dict] | None:
++    """The tool calls the node is answering now: a Send'd single call, or the last AIMessage's tool_calls."""
++    from langchain_core.messages import AIMessage
++
++    if isinstance(task_input, dict) and isinstance(task_input.get("tool_call"), dict):
++        return [task_input["tool_call"]]
++    msgs = task_input.get("messages") if isinstance(task_input, dict) else task_input
++    if not isinstance(msgs, (list, tuple)):
++        return None
++    for m in reversed(msgs):
++        if isinstance(m, AIMessage) and m.tool_calls:
++            return list(m.tool_calls)
++    return None
++
++
++def rebind_tool_call_ids(task_input: Any, writes: Any) -> Any | None:
++    """Rewrite tool_call_id on replayed ToolMessages to the ids of the calls being answered now.
++
++    The id-free key lets a request with fresh tool-call ids hit an entry written for an earlier call, so
++    the stored ToolMessages still answer the earlier ids. Pairs them in order with the current calls,
++    requiring the tool names to match. Returns the rewritten writes, the writes unchanged when there is
++    nothing to rebind, or None when they cannot be paired (the caller then treats the hit as a miss).
++    """
++    from langchain_core.messages import ToolMessage
++
++    found: list[ToolMessage] = []
++
++    def collect(v: Any, depth: int = 6) -> None:
++        if depth <= 0:
++            return
++        if isinstance(v, ToolMessage):
++            found.append(v)
++        elif isinstance(v, (list, tuple)) or type(v).__name__ == "deque":
++            for x in v:
++                collect(x, depth - 1)
++        elif isinstance(v, dict):
++            for x in v.values():
++                collect(x, depth - 1)
++        elif hasattr(v, "update") and not isinstance(v, type):        # Command(update=...)
++            collect(getattr(v, "update", None), depth - 1)
++
++    collect(writes)
++    if not found:
++        return writes
++    calls = _current_tool_calls(task_input)
++    if calls is None or len(calls) != len(found):
++        return None
++    new_ids: dict[int, str] = {}
++    for msg, call in zip(found, calls):
++        if msg.name and call.get("name") and msg.name != call["name"]:
++            return None
++        new_ids[id(msg)] = call.get("id")
++    if all(m.tool_call_id == new_ids[id(m)] for m in found):
++        return writes
++
++    def rewrite(v: Any, depth: int = 6) -> Any:
++        if depth <= 0:
++            return v
++        if isinstance(v, ToolMessage) and id(v) in new_ids:
++            # new call id; drop the stored message id so add_messages assigns a fresh one
++            return v.model_copy(update={"tool_call_id": new_ids[id(v)], "id": None})
++        if isinstance(v, tuple):
++            return tuple(rewrite(x, depth - 1) for x in v)
++        if isinstance(v, list):
++            return [rewrite(x, depth - 1) for x in v]
++        if type(v).__name__ == "deque":
++            return type(v)(rewrite(x, depth - 1) for x in v)
++        if isinstance(v, dict):
++            return {k: rewrite(x, depth - 1) for k, x in v.items()}
++        if hasattr(v, "update") and hasattr(v, "_replace"):
++            return v._replace(update=rewrite(v.update, depth - 1))
++        if type(v).__name__ == "Command":
++            import dataclasses
++            return dataclasses.replace(v, update=rewrite(v.update, depth - 1))
++        return v
++
++    return rewrite(writes)
 diff --git a/libs/langgraph/langgraph/pregel/_algo.py b/libs/langgraph/langgraph/pregel/_algo.py
 index 2a038c5..5527dbf 100644
 --- a/libs/langgraph/langgraph/pregel/_algo.py
@@ -436,14 +501,14 @@ index 2a038c5..5527dbf 100644
      else:
          cache_key = None
 diff --git a/libs/langgraph/langgraph/pregel/_loop.py b/libs/langgraph/langgraph/pregel/_loop.py
-index 426258c..c0f8008 100644
+index 426258c..751fe90 100644
 --- a/libs/langgraph/langgraph/pregel/_loop.py
 +++ b/libs/langgraph/langgraph/pregel/_loop.py
 @@ -38,6 +38,7 @@ from langgraph.store.base import BaseStore
  from typing_extensions import ParamSpec
  
  from langgraph._internal._config import patch_configurable
-+from langgraph._internal._cache_scope import is_error_write
++from langgraph._internal._cache_scope import is_error_write, rebind_tool_call_ids
  from langgraph._internal._constants import (
      CONF,
      CONFIG_KEY_CHECKPOINT_ID,
@@ -460,6 +525,26 @@ index 426258c..c0f8008 100644
  
  
  class PregelLoop:
+@@ -1830,6 +1835,9 @@ class SyncPregelLoop(PregelLoop, AbstractContextManager):
+         }:
+             for key, values in self.cache.get(tuple(cached)).items():
+                 task = cached[key]
++                values = rebind_tool_call_ids(task.input, values)
++                if values is None:      # replayed tool results cannot answer the current calls: run the node
++                    continue
+                 task.writes.extend(values)
+                 matched.append(task)
+         return matched
+@@ -2092,6 +2100,9 @@ class AsyncPregelLoop(PregelLoop, AbstractAsyncContextManager):
+         }:
+             for key, values in (await self.cache.aget(tuple(cached))).items():
+                 task = cached[key]
++                values = rebind_tool_call_ids(task.input, values)
++                if values is None:      # replayed tool results cannot answer the current calls: run the node
++                    continue
+                 task.writes.extend(values)
+                 matched.append(task)
+         return matched
 diff --git a/libs/langgraph/langgraph/types.py b/libs/langgraph/langgraph/types.py
 index 17cb5dc..0e3d05b 100644
 --- a/libs/langgraph/langgraph/types.py
@@ -494,6 +579,3 @@ index 17cb5dc..0e3d05b 100644
  
  @dataclass(**_DC_KWARGS)
  class TracePolicy:
--- 
-2.34.1
-
