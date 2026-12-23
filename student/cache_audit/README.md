@@ -313,3 +313,16 @@ PYTHONPATH=keyprobe2/targets ~/langgraph-proto/.venv/bin/python keyprobe2/keypro
 
 Result: 16 findings on stock LangGraph 1.3.3 and 1 on the prototype (revocation).
 
+### 10.1 Conversations, approvals and key collisions; external-bug benchmark
+
+`keyprobe2/keyprobe2_threads.py` adds generated cases for multi-turn threads (T1 cross-thread history, T2 repeated
+turn), human-approval resumes (T3) and key collisions (K: `{}` vs `[]`, `1` vs `"1"`, list vs tuple).
+`keyprobe2/bench/` holds harnesses for three bugs reported by other people (LangGraph issues #10148, #10174, #9671).
+keyprobe2 finds all three: 6 findings on stock 1.3.3 and on the prototype before `apply_rootfixes.py`, 0 after
+(`results_bench_*.txt`). Run:
+
+```bash
+PYTHONPATH=keyprobe2 agent_server/.venv/bin/python keyprobe2/keyprobe2_threads.py keyprobe2/bench/b*.py
+python3 -I apply_rootfixes.py ~/langgraph-proto      # after apply_prototype.py and apply_rebind.py
+```
+

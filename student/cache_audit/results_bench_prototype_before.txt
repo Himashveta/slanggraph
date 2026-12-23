@@ -1,0 +1,48 @@
+python 3.12.16 | langgraph 1.3.3
+
+######## keyprobe2/bench/b1_interrupt_resume.py
+conversation: ["{'request': 'pay invoice 7'}", "resume='REJECTED'"]
+-- T1 cross-thread history
+   approval       thread p changed turn 0 at request             miss
+-- T2 repeated turn
+   approval       turn 0 sent twice                              miss
+-- T3 resume value
+   approval       thread p resumed turn 1 with another value     WRONG at turn 0: cached "{'request': 'pay invoice 7', 'decision': 'decision=kp1'}" vs reference "{'request': 'pay invoice 7', '__interrupt__': [Interrupt(va
+-- K key collision
+== findings for keyprobe2/bench/b1_interrupt_resume.py: 1
+   [approval] thread p resumed turn 1 with another value
+      turn 0: cached "{'request': 'pay invoice 7', 'decision': 'decision=kp1'}" / reference "{'request': 'pay invoice 7', '__interrupt__': [Interrupt(value={'ques
+
+######## keyprobe2/bench/b2_entrypoint_previous.py
+conversation: ["'my secret is 42'", "'summary'"]
+-- T1 cross-thread history
+   chat           thread p changed turn 0 at input               WRONG at turn 1: cached "['kp2', 'summary']" vs reference "['my secret is 42', 'summary']"
+-- T2 repeated turn
+   chat           turn 0 sent twice                              WRONG at turn 1: cached "['my secret is 42']" vs reference "['my secret is 42', 'my secret is 42']"
+   chat           turn 1 sent twice                              WRONG at turn 2: cached "['my secret is 42', 'summary']" vs reference "['my secret is 42', 'summary', 'summary']"
+-- T3 resume value
+-- K key collision
+== findings for keyprobe2/bench/b2_entrypoint_previous.py: 3
+   [chat] thread p changed turn 0 at input
+      turn 1: cached "['kp2', 'summary']" / reference "['my secret is 42', 'summary']"
+   [chat] turn 0 sent twice
+      turn 1: cached "['my secret is 42']" / reference "['my secret is 42', 'my secret is 42']"
+   [chat] turn 1 sent twice
+      turn 2: cached "['my secret is 42', 'summary']" / reference "['my secret is 42', 'summary', 'summary']"
+
+######## keyprobe2/bench/b3_task_selector.py
+conversation: ['{}']
+-- T1 cross-thread history
+-- T2 repeated turn
+   retrieval      turn 0 sent twice                              ok (hit, same as reference)
+-- T3 resume value
+-- K key collision
+   retrieval      input (whole): {} -> []                        WRONG at turn 0: cached "['doc-1', 'doc-2']" vs reference '[]'
+   retrieval      input (whole): {} -> ()                        WRONG at turn 0: cached "['doc-1', 'doc-2']" vs reference '[]'
+== findings for keyprobe2/bench/b3_task_selector.py: 2
+   [retrieval] input (whole): {} -> []
+      turn 0: cached "['doc-1', 'doc-2']" / reference '[]'
+   [retrieval] input (whole): {} -> ()
+      turn 0: cached "['doc-1', 'doc-2']" / reference '[]'
+
+TOTAL findings: 6

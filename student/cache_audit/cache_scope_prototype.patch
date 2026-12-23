@@ -104,6 +104,31 @@ index 3078741..e244a58 100644
  
      async def aclear(self, namespaces: Sequence[Namespace] | None = None) -> None:
          """Asynchronously delete the cached values for the given namespaces.
+diff --git a/libs/langgraph/langgraph/_internal/_cache.py b/libs/langgraph/langgraph/_internal/_cache.py
+index c9c4514..df7fc74 100644
+--- a/libs/langgraph/langgraph/_internal/_cache.py
++++ b/libs/langgraph/langgraph/_internal/_cache.py
+@@ -5,14 +5,18 @@ from typing import Any
+ 
+ 
+ def _freeze(obj: Any, depth: int = 10) -> Hashable:
++    if isinstance(obj, tuple) and depth > 0:
++        # PROTOTYPE: tuples are hashable but must not equal the frozen form of a list or dict
++        return ("__tuple__", tuple(_freeze(x, depth - 1) for x in obj))
+     if isinstance(obj, Hashable) or depth <= 0:
+         # already hashable, no need to freeze
+         return obj
+     elif isinstance(obj, Mapping):
+         # sort keys so {"a":1,"b":2} == {"b":2,"a":1}
+-        return tuple(sorted((k, _freeze(v, depth - 1)) for k, v in obj.items()))
++        # PROTOTYPE: tag the container type, so {} / [] / () (and a dict vs a list of pairs) do not collide
++        return ("__mapping__", tuple(sorted((k, _freeze(v, depth - 1)) for k, v in obj.items())))
+     elif isinstance(obj, Sequence):
+-        return tuple(_freeze(x, depth - 1) for x in obj)
++        return ("__sequence__", type(obj).__name__, tuple(_freeze(x, depth - 1) for x in obj))
+     # numpy / pandas etc. can provide their own .tobytes()
+     elif hasattr(obj, "tobytes"):
+         return (
 diff --git a/libs/langgraph/langgraph/_internal/_cache_scope.py b/libs/langgraph/langgraph/_internal/_cache_scope.py
 new file mode 100644
 index 0000000..2688a7a
@@ -363,7 +388,7 @@ index 0000000..2688a7a
 +
 +    return rewrite(writes)
 diff --git a/libs/langgraph/langgraph/pregel/_algo.py b/libs/langgraph/langgraph/pregel/_algo.py
-index 2a038c5..5527dbf 100644
+index 2a038c5..91908e4 100644
 --- a/libs/langgraph/langgraph/pregel/_algo.py
 +++ b/libs/langgraph/langgraph/pregel/_algo.py
 @@ -71,6 +71,7 @@ from langgraph.channels.untracked_value import UntrackedValue
@@ -374,7 +399,7 @@ index 2a038c5..5527dbf 100644
  from langgraph.pregel._call import get_runnable_for_task, identifier
  from langgraph.pregel._io import read_channels
  from langgraph.pregel._log import logger
-@@ -520,6 +521,34 @@ class _TaskIDFn(Protocol):
+@@ -520,6 +521,45 @@ class _TaskIDFn(Protocol):
          pass
  
  
@@ -385,6 +410,7 @@ index 2a038c5..5527dbf 100644
 +    obj: Any,
 +    base_ns: tuple,
 +    configurable: dict,
++    previous: Any = None,
 +) -> CacheKey:
 +    """PROTOTYPE: one place that builds every node-cache key.
 +
@@ -395,6 +421,16 @@ index 2a038c5..5527dbf 100644
 +        args_key = cache_policy.key_func(*key_args, runtime=runtime, **key_kwargs)
 +    else:
 +        args_key = cache_policy.key_func(*key_args, **key_kwargs)
++    if previous is not None:
++        # PROTOTYPE: an @entrypoint reads the thread's saved `previous` value; key on it as well, so a turn is
++        # not answered with another thread's (or an earlier turn's) result.
++        import pickle
++        from langgraph._internal._cache import _freeze
++        try:
++            extra = pickle.dumps(_freeze(previous), protocol=5)
++        except Exception:
++            extra = repr(previous).encode()
++        args_key = (args_key.encode() if isinstance(args_key, str) else args_key) + b"\x00previous:" + extra
 +    ns = base_ns
 +    scope = getattr(cache_policy, "scope", None)
 +    if scope is not None:
@@ -409,7 +445,7 @@ index 2a038c5..5527dbf 100644
  def prepare_single_task(
      task_path: tuple[Any, ...],
      task_id_checksum: str | None,
-@@ -665,21 +694,10 @@ def prepare_single_task(
+@@ -665,21 +705,11 @@ def prepare_single_task(
                      writes: deque[tuple[str, Any]] = deque()
                      cache_policy = proc.cache_policy or cache_policy
                      if cache_policy:
@@ -432,10 +468,11 @@ index 2a038c5..5527dbf 100644
 +                            cache_policy, (val,), {}, proc,
 +                            (CACHE_NS_WRITES, (identifier(proc) or "__dynamic__"), name),
 +                            configurable,
++                            previous=checkpoint["channel_values"].get(PREVIOUS, None),
                          )
                      else:
                          cache_key = None
-@@ -856,16 +874,10 @@ def prepare_push_task_functional(
+@@ -856,16 +886,10 @@ def prepare_push_task_functional(
          writes: deque[tuple[str, Any]] = deque()
          cache_policy = call.cache_policy or cache_policy
          if cache_policy:
@@ -456,7 +493,7 @@ index 2a038c5..5527dbf 100644
              )
          else:
              cache_key = None
-@@ -1018,17 +1030,10 @@ def prepare_push_task_send(
+@@ -1018,17 +1042,10 @@ def prepare_push_task_send(
          writes: deque[tuple[str, Any]] = deque()
          cache_policy = proc.cache_policy or cache_policy
          if cache_policy:
@@ -478,7 +515,7 @@ index 2a038c5..5527dbf 100644
              )
          else:
              cache_key = None
-@@ -1175,17 +1180,10 @@ def prepare_node_error_handler_task(
+@@ -1175,17 +1192,10 @@ def prepare_node_error_handler_task(
      effective_retry_policy = proc.retry_policy or retry_policy
      effective_cache_policy = proc.cache_policy or cache_policy
      if effective_cache_policy:
@@ -501,7 +538,7 @@ index 2a038c5..5527dbf 100644
      else:
          cache_key = None
 diff --git a/libs/langgraph/langgraph/pregel/_loop.py b/libs/langgraph/langgraph/pregel/_loop.py
-index 426258c..751fe90 100644
+index 426258c..28dec71 100644
 --- a/libs/langgraph/langgraph/pregel/_loop.py
 +++ b/libs/langgraph/langgraph/pregel/_loop.py
 @@ -38,6 +38,7 @@ from langgraph.store.base import BaseStore
@@ -512,20 +549,22 @@ index 426258c..751fe90 100644
  from langgraph._internal._constants import (
      CONF,
      CONFIG_KEY_CHECKPOINT_ID,
-@@ -169,7 +170,11 @@ def DuplexStream(*streams: StreamProtocol) -> StreamProtocol:
+@@ -169,7 +170,13 @@ def DuplexStream(*streams: StreamProtocol) -> StreamProtocol:
  def _cacheable(writes: WritesT) -> bool:
      # A cache hit skips the node, so a cached error would skip it without
      # raising: only a node that finished goes to the cache.
 -    return not any(c in (INTERRUPT, ERROR) for c, _ in writes)
 +    # PROTOTYPE: also skip writes that carry a tool error (ToolNode turns tool exceptions into
 +    # messages with status="error"); caching them replays a transient failure to every caller.
-+    return not any(c in (INTERRUPT, ERROR) for c, _ in writes) and not is_error_write(
++    # PROTOTYPE: and never writes of a task that resumed from an interrupt (they carry one thread's human
++    # decision, and a hit would skip another thread's interrupt or override its Command(resume=...)).
++    return not any(c in (INTERRUPT, ERROR, RESUME) for c, _ in writes) and not is_error_write(
 +        [v for _, v in writes]
 +    )
  
  
  class PregelLoop:
-@@ -1830,6 +1835,9 @@ class SyncPregelLoop(PregelLoop, AbstractContextManager):
+@@ -1830,6 +1837,9 @@ class SyncPregelLoop(PregelLoop, AbstractContextManager):
          }:
              for key, values in self.cache.get(tuple(cached)).items():
                  task = cached[key]
@@ -535,7 +574,7 @@ index 426258c..751fe90 100644
                  task.writes.extend(values)
                  matched.append(task)
          return matched
-@@ -2092,6 +2100,9 @@ class AsyncPregelLoop(PregelLoop, AbstractAsyncContextManager):
+@@ -2092,6 +2102,9 @@ class AsyncPregelLoop(PregelLoop, AbstractAsyncContextManager):
          }:
              for key, values in (await self.cache.aget(tuple(cached))).items():
                  task = cached[key]

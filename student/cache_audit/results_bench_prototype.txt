@@ -1,0 +1,36 @@
+python 3.12.16 | langgraph 1.3.3
+
+######## keyprobe2/bench/b1_interrupt_resume.py
+conversation: ["{'request': 'pay invoice 7'}", "resume='REJECTED'"]
+-- T1 cross-thread history
+   approval       thread p changed turn 0 at request             miss
+-- T2 repeated turn
+   approval       turn 0 sent twice                              miss
+-- T3 resume value
+   approval       thread p resumed turn 1 with another value     miss
+-- K key collision
+== findings for keyprobe2/bench/b1_interrupt_resume.py: 0
+
+######## keyprobe2/bench/b2_entrypoint_previous.py
+conversation: ["'my secret is 42'", "'summary'"]
+-- T1 cross-thread history
+   chat           thread p changed turn 0 at input               miss
+-- T2 repeated turn
+   chat           turn 0 sent twice                              miss
+   chat           turn 1 sent twice                              miss
+-- T3 resume value
+-- K key collision
+== findings for keyprobe2/bench/b2_entrypoint_previous.py: 0
+
+######## keyprobe2/bench/b3_task_selector.py
+conversation: ['{}']
+-- T1 cross-thread history
+-- T2 repeated turn
+   retrieval      turn 0 sent twice                              ok (hit, same as reference)
+-- T3 resume value
+-- K key collision
+   retrieval      input (whole): {} -> []                        miss
+   retrieval      input (whole): {} -> ()                        miss
+== findings for keyprobe2/bench/b3_task_selector.py: 0
+
+TOTAL findings: 0
