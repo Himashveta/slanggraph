@@ -1,0 +1,3 @@
+langgraph: stock | clear_cache(user=...) available: False
+  no invalidation                              alice after revoke: LEAK: 'private notes of alice'   bob: WRONG: 'private notes of alice'
+  clear_cache(['tools'])  (only API in stock)  alice after revoke: denied                           bob: WRONG: 'error: access to notes revoked'

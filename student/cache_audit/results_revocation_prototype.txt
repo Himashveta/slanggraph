@@ -1,0 +1,4 @@
+langgraph: PROTOTYPE | clear_cache(user=...) available: True
+  no invalidation                              alice after revoke: LEAK: 'private notes of alice'   bob: own notes, from cache
+  clear_cache(['tools'])  (only API in stock)  alice after revoke: denied                           bob: own notes, recomputed (flushed)
+  clear_cache(['tools'], user='alice')         alice after revoke: denied                           bob: own notes, from cache

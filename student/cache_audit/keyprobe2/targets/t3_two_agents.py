@@ -16,6 +16,8 @@ def search_public(q: str) -> str:
     """Search the public web."""
     return "public web result"
 
+search_internal.metadata = search_public.metadata = {"cacheable": True}   # read-only tools
+
 def builder(t):
     def build(cache):
         g = StateGraph(MessagesState)

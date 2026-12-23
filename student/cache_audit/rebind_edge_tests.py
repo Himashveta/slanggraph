@@ -18,6 +18,8 @@ def b(q: str) -> str:
     """B."""
     runs.append("b"); return f"b:{q}"
 
+a.metadata = b.metadata = {"cacheable": True}   # read-only
+
 def check(name, msgs, want_runs):
     ai = [m for m in msgs if isinstance(m, AIMessage)][-1]
     want = [c["id"] for c in ai.tool_calls]

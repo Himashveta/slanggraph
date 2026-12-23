@@ -13,6 +13,7 @@ def lookup(q: str) -> str:
     """Look something up."""
     runs.append(q); return f"result for {q}"
 
+lookup.metadata = {"cacheable": True}   # read-only
 g = StateGraph(MessagesState)
 g.add_node("tools", ToolNode([lookup]), cache_policy=CachePolicy())
 g.add_edge(START, "tools")

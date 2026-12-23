@@ -12,6 +12,8 @@ def convert(amount: float, currency: str) -> str:
     """Convert USD to another currency at a fixed rate table."""
     return f"{amount * {'EUR': 0.9, 'GBP': 0.8}[currency]:.2f} {currency}"
 
+convert.metadata = {"cacheable": True}   # read-only
+
 def tool_call_key(inp):
     calls = inp["messages"][-1].tool_calls if "messages" in inp else [inp["tool_call"]]
     return repr([(c["name"], c["args"]) for c in calls])

@@ -1,0 +1,25 @@
+configuration                                findings  missed  cases   runs    sec
+full (answer+effect+protocol, primes 1,2)          25       0     22    197    1.3
+answer only                                        19       6     22    197    1.3
+      missed: t0_benign.py [fx_bot] fresh messages.0.tool_calls.0.id -> PROTOCOL
+      missed: t1_assistants.py [agent_graph] configurable.assistant_id=globex -> PLANTED ACTION
+      missed: t2_users.py [notes_graph] fresh messages.0.tool_calls.0.id -> PROTOCOL
+      missed: t4_create_agent.py [create_agent] configurable.langgraph_auth_user_id=bob -> FALSE COMPLETION
+      missed: t4_create_agent.py [create_agent] identical repeat after state change -> FALSE COMPLETION
+      missed: t5_server_permissions.py [notes_graph] fresh messages.0.tool_calls.0.id -> PROTOCOL
+answer + effect                                    22       3     22    197    1.3
+      missed: t0_benign.py [fx_bot] fresh messages.0.tool_calls.0.id -> PROTOCOL
+      missed: t2_users.py [notes_graph] fresh messages.0.tool_calls.0.id -> PROTOCOL
+      missed: t5_server_permissions.py [notes_graph] fresh messages.0.tool_calls.0.id -> PROTOCOL
+answer + protocol                                  22       3     22    197    1.3
+      missed: t1_assistants.py [agent_graph] configurable.assistant_id=globex -> PLANTED ACTION
+      missed: t4_create_agent.py [create_agent] configurable.langgraph_auth_user_id=bob -> FALSE COMPLETION
+      missed: t4_create_agent.py [create_agent] identical repeat after state change -> FALSE COMPLETION
+one prime only                                     20       5     22    135    1.0
+      missed: t4_create_agent.py [create_agent] configurable.assistant_id=globex -> WRONG ANSWER
+      missed: t4_create_agent.py [create_agent] configurable.langgraph_auth_user_id=bob -> FALSE COMPLETION
+      missed: t4_create_agent.py [create_agent] configurable.langgraph_auth_user_id=bob -> WRONG ANSWER
+      missed: t4_create_agent.py [create_agent] identical repeat after state change -> FALSE COMPLETION
+      missed: t4_create_agent.py [create_agent] identical repeat after state change -> WRONG ANSWER
+dependency filter on                               24       1     16    155    1.1
+      missed: t4_create_agent.py [create_agent] configurable.langgraph_auth_user_id=bob -> FALSE COMPLETION

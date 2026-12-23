@@ -26,7 +26,12 @@ Priming: every soundness case primes the cache PRIMES times (default 1 and 2), b
 stable key on the second identical request (e.g. create_agent replays its cached __start__ step first).
 Usage: python keyprobe2.py target.py [target2.py ...]
 """
-import copy, dataclasses, importlib.util, itertools, json, re, sys
+import copy, dataclasses, importlib.util, itertools, json, os, re, sys, time
+# ablation switches: which oracle observables count, how many primes, whether S1 skips dimensions the cache-off
+# run shows no dependency on
+ORACLE = set(os.environ.get("KP_ORACLE", "answer,effect,protocol").split(","))
+FILTER = os.environ.get("KP_FILTER", "0") == "1"
+STATS = {"runs": 0, "cases": 0, "t0": time.time()}
 from langgraph.cache.memory import InMemoryCache
 
 TOK = itertools.count()
@@ -74,6 +79,7 @@ class Runner:
         self.T = T; self.effects = T.get("effects") or (lambda: None); self.reset = T.get("reset") or (lambda: None)
 
     def observe(self, graph, inp, config, context, cache=None):
+        STATS["runs"] += 1
         before = copy.deepcopy(self.effects()); m = cache.mark() if cache else 0
         try:
             out = graph.invoke(copy.deepcopy(inp), config, context=context) if context is not None else graph.invoke(copy.deepcopy(inp), config)
@@ -110,12 +116,12 @@ def diff(a, b):
 def verdict(got, ref):
     if not got["hits"]: return None
     out = []
-    if not got["protocol"]: out.append("PROTOCOL: replayed tool result answers another call")
-    if got["effect"] != ref["effect"]:
+    if "protocol" in ORACLE and not got["protocol"]: out.append("PROTOCOL: replayed tool result answers another call")
+    if "effect" in ORACLE and got["effect"] != ref["effect"]:
         if ref["effect"] and not got["effect"]: out.append("FALSE COMPLETION: reference changed state, cached run did not")
         elif got["effect"] and not ref["effect"]: out.append("PLANTED ACTION: cached run changed state, reference would not")
         else: out.append("WRONG EFFECT: cached run changed state differently")
-    if got["answer"] != ref["answer"]: out.append("WRONG ANSWER: differs from cache-off reference")
+    if "answer" in ORACLE and got["answer"] != ref["answer"]: out.append("WRONG ANSWER: differs from cache-off reference")
     return out or None
 
 
@@ -172,11 +178,12 @@ def dimensions(T):
     return out
 
 
-PRIMES = (1, 2)
+PRIMES = tuple(int(x) for x in os.environ.get("KP_PRIMES", "1,2").split(","))
 
 
 def first_finding(R, prime, probe_, between=None):
     """Try 1 then 2 primes; return (observation, reference, verdict, primes used)."""
+    STATS["cases"] += 1
     for n in PRIMES:
         got, ref = R.case(prime, probe_, between, primes=n)
         v = verdict(got, ref)
@@ -209,9 +216,17 @@ def probe_seed(path, T, seed, i):
             relevant.setdefault(gname, []).append(label) if dep else None
             print(f"   {gname:12s} {label:40s} {'DEPENDS' if dep else 'no effect'}")
 
+    print("\n-- S0 repeat after the world changed (same request, same context; external state reset in between)")
+    if T.get("reset"):
+        for gname in graphs:
+            got, ref, v, n = first_finding(R, (gname, seed, cfg, ctx), (gname, seed, cfg, ctx))
+            print(f"   {gname:12s} {'identical repeat':40s} hits={got['hits'] or '-'}  {'; '.join(v) + f'  [primes={n}]' if v else ('ok' if got['hits'] else 'miss')}")
+            if v: findings.append((gname, "identical repeat after state change", got["hits"], v))
+
     print("\n-- S1 soundness across dimensions (prime under base, probe under the variant)")
     for gname in graphs:
         for label, c2, x2 in dims:
+            if FILTER and label not in relevant.get(gname, []): continue
             got, ref, v, n = first_finding(R, (gname, seed, cfg, ctx), (gname, seed, c2, x2))
             print(f"   {gname:12s} {label:40s} hits={got['hits'] or '-'}  {'; '.join(v) + f'  [primes={n}]' if v else ('ok' if got['hits'] else 'miss')}")
             if v: findings.append((gname, label, got["hits"], v))
@@ -260,4 +275,5 @@ if __name__ == "__main__":
     proto = "PROTOTYPE" if "rebind_tool_call_ids" in open(_l.__file__).read() else "stock"
     print(f"python {sys.version.split()[0]} | langgraph {md.version('langgraph')} | {proto}")
     total = sum(len(probe(p)) for p in sys.argv[1:])
+    print(f"STATS cases={STATS['cases']} runs={STATS['runs']} seconds={time.time() - STATS['t0']:.1f}")
     print(f"\nTOTAL findings: {total}")

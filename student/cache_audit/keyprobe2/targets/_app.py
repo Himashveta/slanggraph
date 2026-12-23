@@ -50,3 +50,6 @@ def read_my_notes() -> str:
     if not NOTES_ACL.get(user):
         return "error: access to notes revoked"
     return f"private notes of {user}"
+
+
+read_my_notes.metadata = {"cacheable": True}   # read-only: safe to cache (delete_records is not marked)

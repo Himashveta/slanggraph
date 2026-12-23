@@ -1,0 +1,3 @@
+langgraph: stock
+  t1 agent node cached                 hits=['agent']  reply='done: deleted 2 records in acme'        acme records left=[]
+  t4 create_agent, graph-wide policy   hits=[]  reply='done: deleted 2 records in acme'        acme records left=[]

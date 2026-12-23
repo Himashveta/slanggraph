@@ -1,0 +1,7 @@
+depends  keyed  finding  count
+False    False  False    5
+False    False  True     1
+True     False  True     12
+
+cases where 'depends and not keyed' does not match 'finding': 1
+   ('t4_create_agent.py', 'create_agent', 'configurable.langgraph_auth_user_id=bob', False, False, ['FALSE COMPLETION: reference changed state, cached run did not', 'WRONG ANSWER: differs from cache-off reference'])

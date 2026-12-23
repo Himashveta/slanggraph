@@ -1,0 +1,5 @@
+depends  keyed  finding  count
+False    True   False    6
+True     True   False    12
+
+cases where 'depends and not keyed' does not match 'finding': 0

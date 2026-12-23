@@ -131,10 +131,10 @@ index c9c4514..df7fc74 100644
          return (
 diff --git a/libs/langgraph/langgraph/_internal/_cache_scope.py b/libs/langgraph/langgraph/_internal/_cache_scope.py
 new file mode 100644
-index 0000000..7193b93
+index 0000000..7419064
 --- /dev/null
 +++ b/libs/langgraph/langgraph/_internal/_cache_scope.py
-@@ -0,0 +1,255 @@
+@@ -0,0 +1,306 @@
 +"""Prototype: bind node-cache entries to the authority and the agent they were computed for.
 +
 +Used by pregel/_algo.py when building a CacheKey.  The namespace becomes
@@ -156,7 +156,19 @@ index 0000000..7193b93
 +
 +# configurable keys that change on every run or are internal: never part of the scope
 +_NOISE = {"thread_id", "checkpoint_id", "checkpoint_ns", "checkpoint_map", "run_id", "langgraph_request_id",
-+          "graph_id", "langgraph_auth_permissions", "langgraph_auth_user"}
++          "graph_id", "langgraph_auth_user"}
++# PROTOTYPE (revocation): langgraph_auth_permissions is no longer noise. LangGraph Server puts the caller's
++# permissions there, so a revoked permission changes the scope and the old entry is not reused.
++_USER_KEYS = ("langgraph_auth_user_id", "user_id")
++
++
++def user_of(configurable: dict) -> Any:
++    return next((configurable[k] for k in _USER_KEYS if (configurable or {}).get(k) is not None), None)
++
++
++def user_part(user: Any) -> str:
++    """First scope element: who the entry belongs to, so one user's entries can be cleared by prefix."""
++    return "user:" + (_h(str(user)) if user is not None else "anonymous")
 +
 +
 +def _h(*parts: Any) -> str:
@@ -170,15 +182,18 @@ index 0000000..7193b93
 +    return m.hexdigest()[:16]
 +
 +
-+def default_scope(configurable: dict, runtime: Any) -> str:
++def default_scope(configurable: dict, runtime: Any) -> tuple[str, str]:
 +    """Scope = everything per-run that could change the answer, minus per-run noise.
 +
 +    Includes assistant_id and the authenticated user (LangGraph Server sets both), every other user-supplied
 +    configurable key (e.g. tenant, system_prompt, user_id), and the runtime context."""
 +    conf = {k: v for k, v in (configurable or {}).items()
 +            if not k.startswith("__") and k not in _NOISE}
++    if isinstance(conf.get("langgraph_auth_permissions"), (list, tuple, set)):
++        conf["langgraph_auth_permissions"] = sorted(map(str, conf["langgraph_auth_permissions"]))
 +    context = getattr(runtime, "context", None)
-+    return _h(sorted(conf.items(), key=lambda kv: kv[0]), context)
++    # two namespace elements: (user, everything else), so clear_cache(user=...) can clear one user's entries
++    return user_part(user_of(configurable)), _h(sorted(conf.items(), key=lambda kv: kv[0]), context)
 +
 +
 +_IMMUTABLE = (str, bytes, int, float, bool, type(None))
@@ -319,6 +334,10 @@ index 0000000..7193b93
 +
 +    if isinstance(task_input, dict) and isinstance(task_input.get("tool_call"), dict):
 +        return [task_input["tool_call"]]
++    if isinstance(task_input, (list, tuple)) and task_input and all(
++        isinstance(c, dict) and "name" in c and "args" in c for c in task_input
++    ):                                                            # a list of tool calls (create_agent's tools node)
++        return list(task_input)
 +    msgs = task_input.get("messages") if isinstance(task_input, dict) else task_input
 +    if not isinstance(msgs, (list, tuple)):
 +        return None
@@ -390,8 +409,40 @@ index 0000000..7193b93
 +        return v
 +
 +    return rewrite(writes)
++
++
++def tools_cacheable(proc: Any, writes: Any) -> bool:
++    """PROTOTYPE (effect replay): a ToolNode's results are cached only for tools marked read-only.
++
++    A cache hit skips the tool, so caching a tool with a side effect (delete, send, pay) replays its old
++    confirmation without doing the work again, even when the key is exactly right. A tool opts in with
++    metadata={"cacheable": True} (e.g. @tool(..., metadata=...) or tool.metadata = {...}). Nodes that are not
++    ToolNodes are unaffected."""
++    from langchain_core.messages import ToolMessage
++    from langgraph.pregel._read import PregelNode
++    from langgraph._internal._runnable import RunnableSeq
++
++    obj = proc.bound if isinstance(proc, PregelNode) else proc
++    if isinstance(obj, RunnableSeq):
++        obj = obj.steps[0]
++    tools = getattr(obj, "tools_by_name", None)
++    if not isinstance(tools, dict):
++        return True
++    names: list = []
++    stack = [writes]
++    while stack:
++        v = stack.pop()
++        if isinstance(v, ToolMessage):
++            names.append(v.name)
++        elif isinstance(v, (list, tuple, set)) or type(v).__name__ == "deque":
++            stack.extend(v)
++        elif isinstance(v, dict):
++            stack.extend(v.values())
++        elif type(v).__name__ == "Command":
++            stack.append(getattr(v, "update", None))
++    return all((getattr(tools.get(n), "metadata", None) or {}).get("cacheable") is True for n in names)
 diff --git a/libs/langgraph/langgraph/pregel/_algo.py b/libs/langgraph/langgraph/pregel/_algo.py
-index 2a038c5..91908e4 100644
+index 2a038c5..3b5f339 100644
 --- a/libs/langgraph/langgraph/pregel/_algo.py
 +++ b/libs/langgraph/langgraph/pregel/_algo.py
 @@ -71,6 +71,7 @@ from langgraph.channels.untracked_value import UntrackedValue
@@ -402,7 +453,7 @@ index 2a038c5..91908e4 100644
  from langgraph.pregel._call import get_runnable_for_task, identifier
  from langgraph.pregel._io import read_channels
  from langgraph.pregel._log import logger
-@@ -520,6 +521,45 @@ class _TaskIDFn(Protocol):
+@@ -520,6 +521,46 @@ class _TaskIDFn(Protocol):
          pass
  
  
@@ -437,7 +488,8 @@ index 2a038c5..91908e4 100644
 +    ns = base_ns
 +    scope = getattr(cache_policy, "scope", None)
 +    if scope is not None:
-+        ns = (*base_ns, node_fingerprint(obj), scope(configurable, runtime))
++        s = scope(configurable, runtime)
++        ns = (*base_ns, node_fingerprint(obj), *(s if isinstance(s, tuple) else (s,)))
 +    return CacheKey(
 +        ns,
 +        xxh3_128_hexdigest(args_key.encode() if isinstance(args_key, str) else args_key),
@@ -448,7 +500,7 @@ index 2a038c5..91908e4 100644
  def prepare_single_task(
      task_path: tuple[Any, ...],
      task_id_checksum: str | None,
-@@ -665,21 +705,11 @@ def prepare_single_task(
+@@ -665,21 +706,11 @@ def prepare_single_task(
                      writes: deque[tuple[str, Any]] = deque()
                      cache_policy = proc.cache_policy or cache_policy
                      if cache_policy:
@@ -475,7 +527,7 @@ index 2a038c5..91908e4 100644
                          )
                      else:
                          cache_key = None
-@@ -856,16 +886,10 @@ def prepare_push_task_functional(
+@@ -856,16 +887,10 @@ def prepare_push_task_functional(
          writes: deque[tuple[str, Any]] = deque()
          cache_policy = call.cache_policy or cache_policy
          if cache_policy:
@@ -496,7 +548,7 @@ index 2a038c5..91908e4 100644
              )
          else:
              cache_key = None
-@@ -1018,17 +1042,10 @@ def prepare_push_task_send(
+@@ -1018,17 +1043,10 @@ def prepare_push_task_send(
          writes: deque[tuple[str, Any]] = deque()
          cache_policy = proc.cache_policy or cache_policy
          if cache_policy:
@@ -518,7 +570,7 @@ index 2a038c5..91908e4 100644
              )
          else:
              cache_key = None
-@@ -1175,17 +1192,10 @@ def prepare_node_error_handler_task(
+@@ -1175,17 +1193,10 @@ def prepare_node_error_handler_task(
      effective_retry_policy = proc.retry_policy or retry_policy
      effective_cache_policy = proc.cache_policy or cache_policy
      if effective_cache_policy:
@@ -541,14 +593,14 @@ index 2a038c5..91908e4 100644
      else:
          cache_key = None
 diff --git a/libs/langgraph/langgraph/pregel/_loop.py b/libs/langgraph/langgraph/pregel/_loop.py
-index 426258c..28dec71 100644
+index 426258c..7dc40ce 100644
 --- a/libs/langgraph/langgraph/pregel/_loop.py
 +++ b/libs/langgraph/langgraph/pregel/_loop.py
 @@ -38,6 +38,7 @@ from langgraph.store.base import BaseStore
  from typing_extensions import ParamSpec
  
  from langgraph._internal._config import patch_configurable
-+from langgraph._internal._cache_scope import is_error_write, rebind_tool_call_ids
++from langgraph._internal._cache_scope import is_error_write, rebind_tool_call_ids, tools_cacheable
  from langgraph._internal._constants import (
      CONF,
      CONFIG_KEY_CHECKPOINT_ID,
@@ -577,7 +629,16 @@ index 426258c..28dec71 100644
                  task.writes.extend(values)
                  matched.append(task)
          return matched
-@@ -2092,6 +2102,9 @@ class AsyncPregelLoop(PregelLoop, AbstractAsyncContextManager):
+@@ -1889,6 +1899,8 @@ class SyncPregelLoop(PregelLoop, AbstractContextManager):
+         task = self.tasks.get(task_id)
+         if task is None or task.cache_key is None or not _cacheable(writes):
+             return
++        if not tools_cacheable(task.proc, writes):   # PROTOTYPE: side-effecting tools are never cached
++            return
+         self.submit(
+             self.cache.set,
+             {
+@@ -2092,6 +2104,9 @@ class AsyncPregelLoop(PregelLoop, AbstractAsyncContextManager):
          }:
              for key, values in (await self.cache.aget(tuple(cached))).items():
                  task = cached[key]
@@ -587,6 +648,64 @@ index 426258c..28dec71 100644
                  task.writes.extend(values)
                  matched.append(task)
          return matched
+@@ -2151,6 +2166,8 @@ class AsyncPregelLoop(PregelLoop, AbstractAsyncContextManager):
+         task = self.tasks.get(task_id)
+         if task is None or task.cache_key is None or not _cacheable(writes):
+             return
++        if not tools_cacheable(task.proc, writes):   # PROTOTYPE: side-effecting tools are never cached
++            return
+         self.submit(
+             self.cache.aset,
+             {
+diff --git a/libs/langgraph/langgraph/pregel/main.py b/libs/langgraph/langgraph/pregel/main.py
+index 4239d81..2a90d06 100644
+--- a/libs/langgraph/langgraph/pregel/main.py
++++ b/libs/langgraph/langgraph/pregel/main.py
+@@ -55,6 +55,7 @@ from pydantic import BaseModel, TypeAdapter
+ from typing_extensions import Unpack, deprecated, is_typeddict
+ 
+ from langgraph._internal import _serde
++from langgraph._internal._cache_scope import node_fingerprint, user_part
+ from langgraph._internal._config import (
+     ensure_config,
+     merge_configs,
+@@ -4260,7 +4261,7 @@ class Pregel(
+         else:
+             return chunks
+ 
+-    def clear_cache(self, nodes: Sequence[str] | None = None) -> None:
++    def clear_cache(self, nodes: Sequence[str] | None = None, user: Any = None) -> None:
+         """Clear the cache for the given nodes."""
+         if not self.cache:
+             raise ValueError("No cache is set for this graph. Cannot clear cache.")
+@@ -4274,12 +4275,14 @@ class Pregel(
+                         CACHE_NS_WRITES,
+                         (identifier(self.nodes[node]) or "__dynamic__"),
+                         node,
+-                    ),
++                    )
++                    # PROTOTYPE: clear_cache(user=...) clears only that user's entries (revocation)
++                    + (() if user is None else (node_fingerprint(self.nodes[node]), user_part(user))),
+                 )
+         # clear cache
+         self.cache.clear(namespaces)
+ 
+-    async def aclear_cache(self, nodes: Sequence[str] | None = None) -> None:
++    async def aclear_cache(self, nodes: Sequence[str] | None = None, user: Any = None) -> None:
+         """Asynchronously clear the cache for the given nodes."""
+         if not self.cache:
+             raise ValueError("No cache is set for this graph. Cannot clear cache.")
+@@ -4293,7 +4296,9 @@ class Pregel(
+                         CACHE_NS_WRITES,
+                         (identifier(self.nodes[node]) or "__dynamic__"),
+                         node,
+-                    ),
++                    )
++                    # PROTOTYPE: clear_cache(user=...) clears only that user's entries (revocation)
++                    + (() if user is None else (node_fingerprint(self.nodes[node]), user_part(user))),
+                 )
+         # clear cache
+         await self.cache.aclear(namespaces)
 diff --git a/libs/langgraph/langgraph/types.py b/libs/langgraph/langgraph/types.py
 index 17cb5dc..0e3d05b 100644
 --- a/libs/langgraph/langgraph/types.py
