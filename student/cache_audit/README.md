@@ -290,3 +290,26 @@ report the warm-up round and the steady state separately.
 
 Timings in `results_proposal_overhead.txt` depend on the machine. Every other result should match the committed
 copy except for ids, temporary paths and timings.
+
+## 10. keyprobe2: generated differential testing (after the course)
+
+`keyprobe2/keyprobe2.py` takes a model of a deployment (the agents that share one cache, example requests, identity
+values, and optionally a snapshot of external state) and generates every test itself. It runs four kinds of checks:
+
+- **dependency**: with the cache off, which dimensions change the answer;
+- **soundness**: fill the cache under one dimension value, agent or state, then probe under another;
+- **precision**: replace every id in the request with a fresh one;
+- **oracle**: compare each cached run with the cache-off run on four things: the answer, the change to external
+  state, the executions, and whether every tool message answers its tool call.
+
+`keyprobe2/targets/t0`-`t4` model a correct cache use (control), two assistants, two users with revocation, two
+agents on one cache, and the forum's `create_agent` configuration. They contain no attacks.
+
+```bash
+cd student/cache_audit
+PYTHONPATH=keyprobe2/targets agent_server/.venv/bin/python   keyprobe2/keyprobe2.py keyprobe2/targets/t*.py > results_keyprobe2_stock.txt
+PYTHONPATH=keyprobe2/targets ~/langgraph-proto/.venv/bin/python keyprobe2/keyprobe2.py keyprobe2/targets/t*.py > results_keyprobe2_prototype.txt
+```
+
+Result: 16 findings on stock LangGraph 1.3.3 and 1 on the prototype (revocation).
+

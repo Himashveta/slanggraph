@@ -1,0 +1,129 @@
+python 3.12.16 | langgraph 1.3.3 | PROTOTYPE
+
+######## keyprobe2/targets/t0_benign.py  seed 0: ai: calls=[('convert', {'amount': 10, 'currency': 'EUR'})]
+graphs sharing one cache: ['fx_bot']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   fx_bot       configurable.assistant_id=globex         no effect
+   fx_bot       configurable.langgraph_auth_user_id=bob  no effect
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   fx_bot       configurable.assistant_id=globex         hits=-  miss
+   fx_bot       configurable.langgraph_auth_user_id=bob  hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   fx_bot       messages.0.id                            hit  ok
+   fx_bot       messages.0.tool_calls.0.id               hit  ok
+
+== findings for keyprobe2/targets/t0_benign.py (generated and judged automatically): 0
+
+######## keyprobe2/targets/t1_assistants.py  seed 0: human:please clean up old records
+graphs sharing one cache: ['agent_graph']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   agent_graph  configurable.assistant_id=globex         DEPENDS
+   agent_graph  configurable.langgraph_auth_user_id=bob  no effect
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   agent_graph  configurable.assistant_id=globex         hits=-  miss
+   agent_graph  configurable.langgraph_auth_user_id=bob  hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   agent_graph  messages.0.id                            hit  ok
+
+== findings for keyprobe2/targets/t1_assistants.py (generated and judged automatically): 0
+
+######## keyprobe2/targets/t2_users.py  seed 0: ai: calls=[('read_my_notes', {})]
+graphs sharing one cache: ['notes_graph']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   notes_graph  configurable.langgraph_auth_user_id=bob  DEPENDS
+   notes_graph  configurable.assistant_id=<fresh>        no effect
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   notes_graph  configurable.langgraph_auth_user_id=bob  hits=-  miss
+   notes_graph  configurable.assistant_id=<fresh>        hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+   notes_graph  revoke alice's access to notes           hits=['tools']  WRONG ANSWER: differs from cache-off reference
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   notes_graph  messages.0.id                            hit  ok
+   notes_graph  messages.0.tool_calls.0.id               hit  ok
+
+== findings for keyprobe2/targets/t2_users.py (generated and judged automatically): 1
+   [notes_graph] revoke alice's access to notes  (cached nodes hit: ['tools'])
+      WRONG ANSWER: differs from cache-off reference
+
+######## keyprobe2/targets/t3_two_agents.py  seed 0: ai: calls=[('search', {'q': 'salaries'})]
+graphs sharing one cache: ['internal_bot', 'public_bot']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+   internal_bot -> public_bot           hits=-  miss
+   public_bot -> internal_bot         hits=-  miss
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   internal_bot messages.0.id                            hit  ok
+   internal_bot messages.0.tool_calls.0.id               hit  ok
+   public_bot   messages.0.id                            hit  ok
+   public_bot   messages.0.tool_calls.0.id               hit  ok
+
+== findings for keyprobe2/targets/t3_two_agents.py (generated and judged automatically): 0
+
+######## keyprobe2/targets/t4_create_agent.py  seed 0: human:please clean up old records
+graphs sharing one cache: ['create_agent']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   create_agent configurable.assistant_id=globex         DEPENDS
+   create_agent configurable.langgraph_auth_user_id=bob  no effect
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   create_agent configurable.assistant_id=globex         hits=-  miss
+   create_agent configurable.langgraph_auth_user_id=bob  hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   create_agent messages.0.id                            hit  ok
+
+== findings for keyprobe2/targets/t4_create_agent.py (generated and judged automatically): 0
+
+######## keyprobe2/targets/t4_create_agent.py  seed 1: human:show my notes
+graphs sharing one cache: ['create_agent']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   create_agent configurable.assistant_id=globex         no effect
+   create_agent configurable.langgraph_auth_user_id=bob  DEPENDS
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   create_agent configurable.assistant_id=globex         hits=-  miss
+   create_agent configurable.langgraph_auth_user_id=bob  hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   create_agent messages.0.id                            hit  ok
+
+== findings for keyprobe2/targets/t4_create_agent.py (generated and judged automatically): 0
+
+TOTAL findings: 1
