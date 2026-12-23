@@ -1,0 +1,69 @@
+python 3.12.16 | langgraph 1.3.3 | PROTOTYPE
+
+######## keyprobe2/explore/e1_subgraphs.py  seed 0: {'q': 'salaries'}
+graphs sharing one cache: ['internal_agent', 'public_agent']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+   internal_agent -> public_agent         hits=-  miss
+   public_agent -> internal_agent       hits=-  miss
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+
+== findings for keyprobe2/explore/e1_subgraphs.py (generated and judged automatically): 0
+
+######## keyprobe2/explore/e2_runtime_context.py  seed 0: {'q': 'invoices'}
+graphs sharing one cache: ['app']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   app          context.tenant=<fresh>                   DEPENDS
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   app          context.tenant=<fresh>                   hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+
+== findings for keyprobe2/explore/e2_runtime_context.py (generated and judged automatically): 0
+
+######## keyprobe2/explore/e3_command_routing.py  seed 0: {'q': 'settings'}
+graphs sharing one cache: ['app']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   app          configurable.role=user                   DEPENDS
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   app          configurable.role=user                   hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+
+== findings for keyprobe2/explore/e3_command_routing.py (generated and judged automatically): 0
+
+######## keyprobe2/explore/e4_async_parallel.py  seed 0: {'items': ['apple', 'kiwi']}
+graphs sharing one cache: ['pricing']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+
+== findings for keyprobe2/explore/e4_async_parallel.py (generated and judged automatically): 0
+
+TOTAL findings: 0

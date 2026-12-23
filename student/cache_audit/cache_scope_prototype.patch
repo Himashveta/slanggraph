@@ -131,10 +131,10 @@ index c9c4514..df7fc74 100644
          return (
 diff --git a/libs/langgraph/langgraph/_internal/_cache_scope.py b/libs/langgraph/langgraph/_internal/_cache_scope.py
 new file mode 100644
-index 0000000..2688a7a
+index 0000000..7193b93
 --- /dev/null
 +++ b/libs/langgraph/langgraph/_internal/_cache_scope.py
-@@ -0,0 +1,252 @@
+@@ -0,0 +1,255 @@
 +"""Prototype: bind node-cache entries to the authority and the agent they were computed for.
 +
 +Used by pregel/_algo.py when building a CacheKey.  The namespace becomes
@@ -244,6 +244,9 @@ index 0000000..2688a7a
 +    if isinstance(obj, RunnableSeq):
 +        obj = obj.steps[0]
 +    parts: list = [type(obj).__qualname__]
++    from langgraph.pregel import Pregel
++    if isinstance(obj, Pregel):                                  # a compiled subgraph: identify it by its own nodes
++        return _h(parts + [f"{name}={node_fingerprint(node)}" for name, node in sorted(obj.nodes.items())])
 +    tools = getattr(obj, "tools_by_name", None)                  # ToolNode: which tools it holds
 +    if isinstance(tools, dict):
 +        for name in sorted(tools):

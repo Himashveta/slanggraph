@@ -26,7 +26,7 @@ Priming: every soundness case primes the cache PRIMES times (default 1 and 2), b
 stable key on the second identical request (e.g. create_agent replays its cached __start__ step first).
 Usage: python keyprobe2.py target.py [target2.py ...]
 """
-import copy, importlib.util, itertools, json, re, sys
+import copy, dataclasses, importlib.util, itertools, json, re, sys
 from langgraph.cache.memory import InMemoryCache
 
 TOK = itertools.count()
@@ -165,6 +165,10 @@ def dimensions(T):
         for key, val in ctx.items():
             if isinstance(val, str) and f"context.{key}" not in covered:
                 out.append((f"context.{key}=<fresh>", cfg, {**ctx, key: fresh()}))
+    elif dataclasses.is_dataclass(ctx):                       # context_schema dataclasses
+        for fld in dataclasses.fields(ctx):
+            if isinstance(getattr(ctx, fld.name), str) and f"context.{fld.name}" not in covered:
+                out.append((f"context.{fld.name}=<fresh>", cfg, dataclasses.replace(ctx, **{fld.name: fresh()})))
     return out
 
 

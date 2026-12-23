@@ -326,3 +326,12 @@ PYTHONPATH=keyprobe2 agent_server/.venv/bin/python keyprobe2/keyprobe2_threads.p
 python3 -I apply_rootfixes.py ~/langgraph-proto      # after apply_prototype.py and apply_rebind.py
 ```
 
+### 10.2 New cache surfaces
+
+`keyprobe2/explore/` covers compiled subgraphs as nodes (e1), runtime context (e2), cached `Command(goto=...)`
+routing (e3: a plain user is routed to the admin node) and async `Send` fan-out (e4). Results: 4 findings on stock,
+2 on the prototype before `apply_subgraph_fp.py` (subgraphs), and 0 after (`results_explore_*.txt`).
+Run it with `PYTHONPATH=keyprobe2:keyprobe2/explore agent_server/.venv/bin/python keyprobe2/keyprobe2.py keyprobe2/explore/e*.py`.
+
+Prototype order on a fresh 1.3.3 clone: `apply_prototype.py`, `apply_rebind.py`, `apply_rootfixes.py`,
+`apply_subgraph_fp.py` (all idempotent). `cache_scope_prototype.patch` is the combined diff.
