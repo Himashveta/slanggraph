@@ -1,0 +1,6 @@
+langgraph 1.3.3 STOCK: median per call  plain hit=551 us miss=877 us   ToolNode hit=555 us miss=1746 us
+langgraph 1.3.3 PROTOTYPE: median per call  plain hit=636 us miss=1169 us   ToolNode hit=654 us miss=2170 us
+langgraph 1.3.3 STOCK: median per call  plain hit=549 us miss=895 us   ToolNode hit=808 us miss=1994 us
+langgraph 1.3.3 PROTOTYPE: median per call  plain hit=634 us miss=1276 us   ToolNode hit=666 us miss=1970 us
+langgraph 1.3.3 STOCK: median per call  plain hit=540 us miss=1295 us   ToolNode hit=858 us miss=2166 us
+langgraph 1.3.3 PROTOTYPE: median per call  plain hit=625 us miss=1184 us   ToolNode hit=657 us miss=2416 us

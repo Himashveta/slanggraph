@@ -1,0 +1,70 @@
+python 3.12.16 | langgraph 1.3.3 | PROTOTYPE
+
+######## keyprobe2/realapps/r1_rag_tool_cache.py  seed 0: human:Tell me about the Apollo program.
+graphs sharing one cache: ['rag_agent']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   rag_agent    configurable.user_id=bob                 no effect
+
+-- S0 repeat after the world changed (same request, same context; external state reset in between)
+   rag_agent    identical repeat                         hits=['tools_fetch']  ok
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   rag_agent    configurable.user_id=bob                 hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+   rag_agent    Wikipedia article edited (live tool)     hits=['tools_fetch']  ok
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   rag_agent    messages.0.id                            hit  ok
+
+== findings for keyprobe2/realapps/r1_rag_tool_cache.py (generated and judged automatically): 0
+
+######## keyprobe2/realapps/r1_rag_tool_cache.py  seed 1: human:Tell me about NASA's Artemis program.
+graphs sharing one cache: ['rag_agent']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   rag_agent    configurable.user_id=bob                 no effect
+
+-- S0 repeat after the world changed (same request, same context; external state reset in between)
+   rag_agent    identical repeat                         hits=['tools_fetch']  ok
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   rag_agent    configurable.user_id=bob                 hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+   rag_agent    Wikipedia article edited (live tool)     hits=['tools_fetch']  WRONG ANSWER: differs from cache-off reference
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   rag_agent    messages.0.id                            hit  ok
+
+== findings for keyprobe2/realapps/r1_rag_tool_cache.py (generated and judged automatically): 1
+   [rag_agent] Wikipedia article edited (live tool)  (cached nodes hit: ['tools_fetch'])
+      WRONG ANSWER: differs from cache-off reference
+
+######## keyprobe2/realapps/r2_agentic_rag_all_nodes.py  seed 0: human:Hello, who are you?
+graphs sharing one cache: ['agentic_rag']
+
+-- D dependency (cache OFF): does the answer or effect change with the dimension?
+   agentic_rag  configurable.user_id=bob                 no effect
+
+-- S0 repeat after the world changed (same request, same context; external state reset in between)
+
+-- S1 soundness across dimensions (prime under base, probe under the variant)
+   agentic_rag  configurable.user_id=bob                 hits=-  miss
+
+-- S2 soundness across agents (prime graph A, probe graph B, same request and context)
+
+-- S3 soundness across state changes (prime, change state, probe the same request)
+
+-- P precision: id-like input leaves replaced by fresh values (repeat of the same request)
+   agentic_rag  messages.0.id                            hit  ok
+
+== findings for keyprobe2/realapps/r2_agentic_rag_all_nodes.py (generated and judged automatically): 0
+STATS cases=5 runs=61 seconds=1.3
+
+TOTAL findings: 1
